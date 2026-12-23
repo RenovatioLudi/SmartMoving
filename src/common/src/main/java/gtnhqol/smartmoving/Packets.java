@@ -34,11 +34,13 @@ public final class Packets {
     //#if >=1.21.1
     /** Larger than any packet the source sends (the config is a few kilobytes). */
     private static final int MAX = 1 << 20;
+    /** What a client sends is a few dozen bytes. */
+    private static final int MAX_FROM_CLIENT = 1024;
 
     public record ToServer(byte[] data) implements CustomPacketPayload {
         public static final Type<ToServer> TYPE = new Type<>(TO_SERVER_ID);
         public static final StreamCodec<RegistryFriendlyByteBuf, ToServer> CODEC = StreamCodec.of(
-                (buf, packet) -> buf.writeByteArray(packet.data()), buf -> new ToServer(buf.readByteArray(MAX)));
+                (buf, packet) -> buf.writeByteArray(packet.data()), buf -> new ToServer(buf.readByteArray(MAX_FROM_CLIENT)));
 
         @Override
         public Type<ToServer> type() {

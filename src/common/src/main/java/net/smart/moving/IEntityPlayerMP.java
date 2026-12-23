@@ -30,6 +30,8 @@ public interface IEntityPlayerMP extends IPacketSender
 
 	String getUsername();
 
+	int getEntityId();
+
 	void resetFallDistance();
 
 	void resetTicksForFloatKick();

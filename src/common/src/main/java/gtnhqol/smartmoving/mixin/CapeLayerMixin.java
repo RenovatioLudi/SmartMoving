@@ -1,8 +1,11 @@
 package gtnhqol.smartmoving.mixin;
 
 //#if <=1.21.1
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import gtnhqol.smartmoving.client.render.Poses;
 import gtnhqol.smartmoving.client.render.SmartPose;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
@@ -32,6 +35,13 @@ public abstract class CapeLayerMixin {
         poseStack.pushPose();
         poseStack.translate(pose.body.m30(), pose.body.m31(), pose.body.m32());
         poseStack.mulPose(pose.body.getNormalizedRotation(new Quaternionf()));
+    }
+
+    @WrapOperation(method = SMARTMOVING$RENDER, at = @At(value = "INVOKE",
+            target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;", ordinal = 0))
+    private Quaternionf smartmoving$limit(Axis axis, float degrees, Operation<Quaternionf> original) {
+        SmartPose pose = Poses.current;
+        return original.call(axis, pose == null ? degrees : Math.min(degrees, pose.capeLimit));
     }
 
     @Inject(method = SMARTMOVING$RENDER, at = @At("RETURN"))

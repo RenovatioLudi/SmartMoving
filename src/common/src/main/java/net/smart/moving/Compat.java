@@ -10,6 +10,6 @@ public class Compat {
 
 	public static boolean isBlockedByIncompatibility(EntityPlayer sp)
 	{
-		return sp.entity.isSpectator() || sp.entity.isFallFlying() || sp.entity.isAutoSpinAttack();
+		return sp.entity.isSpectator() || sp.entity.isFallFlying() || sp.entity.isAutoSpinAttack() || sp.entity.isSleeping();
 	}
 }

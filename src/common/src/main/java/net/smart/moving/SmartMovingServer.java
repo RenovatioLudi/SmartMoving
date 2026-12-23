@@ -39,7 +39,9 @@ public class SmartMovingServer
 	public int crawlingCooldown;
 	public boolean isCrawling;
 	public boolean isSmall;
-	public float hunger;
+	public float hunger = -1;
+	/** Whether the client shows its player sneaking; null until it has reported its state. */
+	public Boolean reportedSneaking;
 
 	private int disableAddExhaustionDepth;
 	private boolean disableAddExhaustion;
@@ -67,6 +69,8 @@ public class SmartMovingServer
 		if(!initialized)
 			initialize(false);
 
+		reportedSneaking = ((state >>> 34) & 1) != 0;
+
 		boolean isCrawling = ((state >>> 13) & 1) != 0;
 		setCrawling(isCrawling);
 
@@ -81,7 +85,8 @@ public class SmartMovingServer
 
 		resetFallDistance = isClimbing || isCrawlClimbing || isCeilingClimbing || isWallJumping;
 		resetTicksForFloatKick = isClimbing || isCrawlClimbing || isCeilingClimbing;
-		mp.sendPacketToTrackedPlayers(packet);
+		// built anew: a client only ever speaks for its own player
+		SmartMovingPacketStream.sendState(mp::sendPacketToTrackedPlayers, mp.getEntityId(), state);
 	}
 
 	public void processConfigPacket(String clientConfigurationVersion)
@@ -150,11 +155,19 @@ public class SmartMovingServer
 
 	public void processHungerChangePacket(float hunger)
 	{
-		this.hunger = hunger;
+		// -1 hands hunger back to the game; FoodData caps exhaustion at 40, so no honest step is larger
+		if(hunger == -1 || (hunger >= 0 && hunger <= 40))
+			this.hunger = hunger;
 	}
 
 	public void processSoundPacket(String soundId, float volume, float pitch)
 	{
+		// only what the mod sends itself (block steps and the splash), no louder than the game plays them
+		if(soundId == null || !(soundId.endsWith(".step") || soundId.endsWith(".splash")))
+			return;
+		if(!(volume >= 0 && volume <= 1 && pitch >= 0 && pitch <= 2))
+			return;
+
 		mp.localPlaySound(soundId, volume, pitch);
 	}
 

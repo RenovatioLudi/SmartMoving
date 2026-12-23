@@ -1156,8 +1156,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 	private void setLandMotions(float horizontalDamping)
 	{
-		sp.motionY -= 0.080000000000000002D;
-		sp.motionY *= 0.98000001907348633D;
+		sp.applyGravity();
 		sp.motionX *= horizontalDamping;
 		sp.motionZ *= horizontalDamping;
 	}
@@ -2179,11 +2178,21 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		
 		if(!isActive()) {
 			resetState();
+			// the server goes back to the game's own hunger while the mod steps aside
+			if(sp.worldObj.isRemote && lastHungerIncrease != -1)
+			{
+				SmartMovingPacketStream.sendHungerChange(SmartMovingComm.instance, -1);
+				lastHungerIncrease = -1;
+			}
 		}
 	}
 	
 	private void resetState() {
-		resetHeightOffset();
+		// a crawling or sliding box already stands on the feet, so it only grows upwards
+		if(isCrawling || isSliding)
+			resetInternalHeightOffset();
+		else
+			resetHeightOffset();
 		
 		this.isSlow = false;
 		this.isFast = false;
@@ -3023,6 +3032,10 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		boolean isSmall = sp.height < 1;
 
 		long state = 0;
+		// ours: whether the player is shown sneaking, which the source sent as the game's own sneak flag
+		state |= isSneaking() ? 1 : 0;
+
+		state <<= 1;
 		state |= isp.localIsSneaking() ? 1 : 0;
 
 		state <<= 1;

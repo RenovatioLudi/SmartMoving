@@ -3,6 +3,7 @@ package gtnhqol.smartmoving.mixin;
 //#if >=26.1.2
 import gtnhqol.smartmoving.client.render.PoseState;
 import gtnhqol.smartmoving.client.render.Poses;
+import gtnhqol.smartmoving.client.render.SmartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -27,6 +28,13 @@ public abstract class AvatarRendererMixin {
         if (!(avatar instanceof AbstractClientPlayer player)) return;
         holder.smartmoving$setPose(Poses.compute(player, partialTicks, state.bodyRot, state.yRot, state.xRot,
                 state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, Poses.swing(player, partialTicks)));
+
+        SmartPose pose = holder.smartmoving$pose();
+        if (pose != null) {
+            // the game draws the cape out by this angle; the source held it back as the body leans over
+            float out = 6F + state.capeLean / 2F + state.capeFlap;
+            if (out > pose.capeLimit) state.capeFlap -= out - pose.capeLimit;
+        }
 
         Boolean sneakingName = Poses.sneakingName(player);
         if (sneakingName != null) state.isDiscrete = sneakingName;

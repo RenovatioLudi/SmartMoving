@@ -124,6 +124,14 @@ public final class Poses extends SmartMovingContext {
         int rightItem = (mainRight ? player.getMainHandItem() : player.getOffhandItem()).isEmpty() ? 0 : 1;
         int leftItem = (mainRight ? player.getOffhandItem() : player.getMainHandItem()).isEmpty() ? 0 : 1;
 
+        // a wall or climb jump spins the body from where it was drawn last
+        if (moving.renderTurnSet != null) {
+            memory.outer.rotateAngleY = moving.renderTurnSet;
+            moving.renderTurnSet = null;
+        }
+        memory.outer.rotateAngleY += moving.renderTurnAdd;
+        moving.renderTurnAdd = 0F;
+
         SmartPose pose = new SmartPose();
         float previousX = memory.outer.rotateAngleX;
         float previousY = memory.outer.rotateAngleY;
@@ -194,6 +202,7 @@ public final class Poses extends SmartMovingContext {
         pose.outerY = offset.y;
         pose.outerZ = offset.z;
         turn.getUnnormalizedRotation(pose.outerTurn);
+        pose.capeLimit = Math.max(70.523F - outer.rotateAngleX * DEGREES, 6F);
         pose.headTurn = Mth.wrapDegrees(headYaw - outer.rotateAngleY * DEGREES) / DEGREES;
         return pose;
     }

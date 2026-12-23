@@ -55,21 +55,47 @@ public abstract class PlayerMixin implements SmartMovingBody {
     }
     //#endif
 
+    /** Whether Smart Moving shows this player sneaking, or null if the game decides. */
+    @Unique
+    private Boolean smartmoving$shownSneaking() {
+        if ((Object) this instanceof LocalControl local) {
+            return local.smartmoving$isActive() ? local.smartmoving$isSneaking() : null;
+        }
+        if ((Object) this instanceof SmartMovingServerPlayer server) {
+            return server.smartmoving$facade().moving.reportedSneaking;
+        }
+        return null;
+    }
+
     /** Smart Moving's own crawl, swim and dive replace the game's swimming and crawling poses. */
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
     private void smartmoving$pose(CallbackInfo ci) {
         Player self = (Player) (Object) this;
-        boolean active = self instanceof LocalControl local && local.smartmoving$isActive();
-        if (!smartmoving$small && !active) return;
+        Boolean sneaking = smartmoving$shownSneaking();
+        if (!smartmoving$small && sneaking == null) return;
         if (self.isSpectator() || self.isSleeping() || self.isAutoSpinAttack() || self.isFallFlying()) return;
-        boolean crouch = !smartmoving$small && self.isShiftKeyDown() && !self.getAbilities().flying;
-        self.setPose(crouch ? Pose.CROUCHING : Pose.STANDING);
+        boolean crouch = !smartmoving$small && !self.getAbilities().flying
+                && (sneaking != null ? sneaking : self.isShiftKeyDown());
+        Pose pose = crouch ? Pose.CROUCHING : Pose.STANDING;
+        // as the game does: under a ceiling too low to stand, crouch
+        if (!smartmoving$small && !crouch && !self.isPassenger() && !smartmoving$fits(self, Pose.STANDING)
+                && smartmoving$fits(self, Pose.CROUCHING)) {
+            pose = Pose.CROUCHING;
+        }
+        self.setPose(pose);
         ci.cancel();
+    }
+
+    @Unique
+    private static boolean smartmoving$fits(Player player, Pose pose) {
+        return player.level().noCollision(player,
+                player.getDimensions(pose).makeBoundingBox(player.position()).deflate(1.0E-7));
     }
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void smartmoving$travel(Vec3 input, CallbackInfo ci) {
-        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()) {
+        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()
+                && !local.smartmoving$vanillaClimbing()) {
             local.smartmoving$travel(input);
             ci.cancel();
         }
@@ -97,7 +123,7 @@ public abstract class PlayerMixin implements SmartMovingBody {
 
     @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
     private void smartmoving$noVanillaSwimming(CallbackInfo ci) {
-        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()) {
+        if (smartmoving$shownSneaking() != null) {
             ((Player) (Object) this).setSwimming(false);
             ci.cancel();
         }

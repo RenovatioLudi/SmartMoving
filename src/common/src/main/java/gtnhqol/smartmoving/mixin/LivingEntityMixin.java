@@ -21,7 +21,8 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)
     private void smartmoving$climbable(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()) {
+        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()
+                && !local.smartmoving$vanillaClimbing()) {
             cir.setReturnValue(local.smartmoving$isClimbingLadderOrVine());
         }
     }

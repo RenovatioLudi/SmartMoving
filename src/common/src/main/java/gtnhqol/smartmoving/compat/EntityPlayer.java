@@ -4,6 +4,8 @@ import java.util.Random;
 
 import net.smart.render.statistics.SmartStatistics;
 
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -35,6 +37,8 @@ public class EntityPlayer {
     public float swingProgress;
     public boolean isAirBorne;
     public float jumpMovementFactor = 0.02F;
+    private float loadedYaw;
+    private boolean loadedCollidedHorizontally;
     public Object ridingEntity;
     public final Capabilities capabilities = new Capabilities();
 
@@ -66,10 +70,12 @@ public class EntityPlayer {
         motionX = motion.x;
         motionY = motion.y;
         motionZ = motion.z;
-        rotationYaw = entity.getYRot();
+        rotationYaw = loadedYaw = entity.getYRot();
         rotationPitch = entity.getXRot();
         onGround = entity.onGround();
-        isCollidedHorizontally = entity.horizontalCollision;
+        isCollidedHorizontally = loadedCollidedHorizontally = entity.horizontalCollision;
+        // 1.7.10's speedInAir, raised by 30% while sprinting
+        jumpMovementFactor = entity.isSprinting() ? 0.026F : 0.02F;
         isCollidedVertically = entity.verticalCollision;
         isCollided = isCollidedHorizontally || isCollidedVertically;
         fallDistance = (float) entity.fallDistance;
@@ -94,6 +100,11 @@ public class EntityPlayer {
         if (posX != entity.getX() || posZ != entity.getZ() || boundingBox.minY != entity.getY()) {
             entity.setPos(posX, boundingBox.minY, posZ);
         }
+        // only what the source changed: a wall jump turns the player, climb crawling keeps the collision
+        if (rotationYaw != loadedYaw) entity.setYRot(loadedYaw = rotationYaw);
+        if (isCollidedHorizontally != loadedCollidedHorizontally) {
+            entity.horizontalCollision = loadedCollidedHorizontally = isCollidedHorizontally;
+        }
         entity.setDeltaMovement(motionX, motionY, motionZ);
         entity.setOnGround(onGround);
         entity.fallDistance = fallDistance;
@@ -101,6 +112,26 @@ public class EntityPlayer {
         entity.yBodyRotO = prevRenderYawOffset;
         entity.yHeadRotO = prevRotationYawHead;
         entity.getAbilities().flying = capabilities.isFlying;
+    }
+
+    /**
+     * 1.7.10's gravity and air drag, with what the game has added since: the gravity attribute, slow falling and
+     * levitation.
+     */
+    public void applyGravity() {
+        MobEffectInstance levitation = entity.getEffect(MobEffects.LEVITATION);
+        if (levitation != null) {
+            motionY += (0.05 * (levitation.getAmplifier() + 1) - motionY) * 0.2;
+        } else {
+            //#if >=1.21.1
+            double gravity = entity.getGravity();
+            //#else
+            double gravity = entity.isNoGravity() ? 0 : 0.08;
+            //#endif
+            if (motionY <= 0 && entity.hasEffect(MobEffects.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
+            motionY -= gravity;
+        }
+        motionY *= 0.98000001907348633D;
     }
 
     /** 1.7.10's moveFlying: push along the look direction by the strafe and forward input. */

@@ -31,8 +31,8 @@ public final class Minecraft {
     private void refresh(net.minecraft.client.Minecraft mc) {
         theWorld = mc.level == null ? null : World.of(mc.level);
         thePlayer = mc.player == null ? null : EntityPlayerSP.of(mc.player);
-        // 1.7.10 read the keys while no screen was open (and behind the inventory, which let input through)
-        inGameHasFocus = mc.isWindowActive() && !isInputBlocked();
+        // as in 1.7.10, where any open screen took the game's focus
+        inGameHasFocus = mc.isWindowActive() && screen() == null;
         if (gameSettings == null && mc.options != null) gameSettings = new GameSettings(mc.options);
     }
 

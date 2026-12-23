@@ -51,6 +51,11 @@ public final class ServerPlayerFacade implements IEntityPlayerMP {
     }
 
     @Override
+    public int getEntityId() {
+        return player.getId();
+    }
+
+    @Override
     public String getUsername() {
         return player.getScoreboardName();
     }

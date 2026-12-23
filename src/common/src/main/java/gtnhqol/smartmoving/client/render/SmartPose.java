@@ -21,6 +21,8 @@ public final class SmartPose {
     public boolean own;
     /** The head's turn against the turned body, when the game's animation stays. */
     public float headTurn;
+    /** How far the cape may swing out, in degrees: less, the further the player leans over. */
+    public float capeLimit;
     /** Each variant's parts: x, y, z in pixels, the Z, Y, X angles and the scales. */
     public final float[][][] parts = new float[3][6][9];
     /** The body's place in the model, for the cape that hangs from it. */

@@ -1,5 +1,11 @@
 package gtnhqol.smartmoving.mixin;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.tags.BlockTags;
 import gtnhqol.smartmoving.LocalControl;
 import gtnhqol.smartmoving.client.SmartMovingPlayer;
 import gtnhqol.smartmoving.compat.EntityPlayerSP;
@@ -48,8 +54,14 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
         smartmoving$facade.store();
     }
 
+    // from 26.3 the game sends the position after all entities have ticked, not from the player's own tick
+    //#if <=26.2
     @Inject(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;sendPosition()V"))
+    //#else
+    @Inject(method = "sendChanges", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;sendPosition()V"))
+    //#endif
     private void smartmoving$beforePosition(CallbackInfo ci) {
         SmartMovingSelf moving = smartmoving$load();
         // The server has to shrink its box first: the position that follows may not fit a standing player.
@@ -68,6 +80,8 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
     private void smartmoving$beforeLivingUpdate(CallbackInfo ci) {
         smartmoving$wasFlying = ((LocalPlayer) (Object) this).getAbilities().flying;
         SmartMovingSelf moving = smartmoving$load();
+        // a sleeper gets no input ticks, so the mod has to be stood down from here
+        if (((LocalPlayer) (Object) this).isSleeping()) moving.tickEssential();
         if (moving.isActive()) moving.beforeOnLivingUpdate();
         smartmoving$facade.store();
     }
@@ -93,7 +107,14 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
 
     @Inject(method = "isCrouching", at = @At("HEAD"), cancellable = true)
     private void smartmoving$notCrouching(CallbackInfoReturnable<Boolean> cir) {
-        if (smartmoving$facade != null && smartmoving$facade.self().heightOffset != 0) cir.setReturnValue(false);
+        if (smartmoving$facade == null) return;
+        SmartMovingSelf moving = smartmoving$facade.self();
+        LocalPlayer player = (LocalPlayer) (Object) this;
+        if (moving.heightOffset != 0) {
+            cir.setReturnValue(false);
+        } else if (moving.isActive() && !player.isPassenger()) {
+            cir.setReturnValue(player.getPose() == Pose.CROUCHING);
+        }
     }
 
     @Inject(method = "moveTowardsClosestSpace", at = @At("HEAD"), cancellable = true)
@@ -151,6 +172,16 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
     @Override
     public boolean smartmoving$isClimbingLadderOrVine() {
         return smartmoving$facade.self().isOnLadderOrVine();
+    }
+
+    @Override
+    public boolean smartmoving$vanillaClimbing() {
+        SmartMovingSelf moving = smartmoving$facade.self();
+        if (moving.isClimbing || moving.isCrawlClimbing || moving.isCeilingClimbing) return false;
+        LocalPlayer player = (LocalPlayer) (Object) this;
+        BlockState state = player.level().getBlockState(player.blockPosition());
+        return state.is(Blocks.POWDER_SNOW) || state.is(BlockTags.CLIMBABLE)
+                && !(state.getBlock() instanceof LadderBlock) && !(state.getBlock() instanceof VineBlock);
     }
 
     @Override

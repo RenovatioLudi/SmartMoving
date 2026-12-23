@@ -40,6 +40,11 @@ public final class HudBars extends SmartMovingContext {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
+        //#if <=26.1.2
+        if (mc.options.hideGui) return;
+        //#else
+        if (mc.gui.hud.isHidden()) return;
+        //#endif
         if (!Config.enabled || !(Options._displayExhaustionBar.value || Options._displayJumpChargeBar.value)) return;
         SmartMovingSelf moving = EntityPlayerSP.of(player).self();
         graphics = gui;

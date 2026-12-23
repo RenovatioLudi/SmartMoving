@@ -25,6 +25,9 @@ public interface LocalControl {
 
     boolean smartmoving$isClimbingLadderOrVine();
 
+    /** In a block the source never knew how to climb (scaffolding, cave vines, powder snow): the game handles it. */
+    boolean smartmoving$vanillaClimbing();
+
     /** No step sounds while sliding, crawling, climbing or diving. */
     boolean smartmoving$mutesSteps();
 }
