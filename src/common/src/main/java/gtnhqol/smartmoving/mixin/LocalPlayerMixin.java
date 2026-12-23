@@ -177,6 +177,8 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
     @Override
     public boolean smartmoving$vanillaClimbing() {
         SmartMovingSelf moving = smartmoving$facade.self();
+        // while the player is small or in water the mod's own travel has to run, which is what ends those states
+        if (moving.heightOffset != 0 || moving.isSwimming || moving.isDiving || moving.isDipping) return false;
         if (moving.isClimbing || moving.isCrawlClimbing || moving.isCeilingClimbing) return false;
         LocalPlayer player = (LocalPlayer) (Object) this;
         BlockState state = player.level().getBlockState(player.blockPosition());
