@@ -1,5 +1,9 @@
 package gtnhqol.smartmoving.mixin;
 
+//#if <=1.20.1
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//#endif
 import gtnhqol.smartmoving.LocalControl;
 import gtnhqol.smartmoving.SmartMovingBody;
 import gtnhqol.smartmoving.server.ServerPlayerFacade;
@@ -33,6 +37,23 @@ public abstract class PlayerMixin implements SmartMovingBody {
         smartmoving$small = small;
         ((Player) (Object) this).refreshDimensions();
     }
+
+    //#if <=1.20.1
+    @WrapMethod(method = "checkMovementStatistics(DDD)V")
+    private void smartmoving$movementStats(double x, double y, double z, Operation<Void> original) {
+        if (!((Object) this instanceof SmartMovingServerPlayer server)) {
+            original.call(x, y, z);
+            return;
+        }
+        ServerPlayerFacade facade = server.smartmoving$facade();
+        facade.moving.beforeAddMovingHungerBatch();
+        try {
+            original.call(x, y, z);
+        } finally {
+            facade.moving.afterAddMovementStat();
+        }
+    }
+    //#endif
 
     /** Smart Moving's own crawl, swim and dive replace the game's swimming and crawling poses. */
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)

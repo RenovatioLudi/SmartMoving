@@ -1,7 +1,9 @@
 package gtnhqol.smartmoving.mixin;
 
+//#if >=1.21.1
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//#endif
 import gtnhqol.smartmoving.server.ServerPlayerFacade;
 import gtnhqol.smartmoving.server.SmartMovingServerPlayer;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +36,8 @@ public abstract class ServerPlayerMixin implements SmartMovingServerPlayer {
         smartmoving$facade().moving.afterOnUpdate();
     }
 
+    // 1.20.1's ServerPlayer inherits this method, so PlayerMixin wraps it there
+    //#if >=1.21.1
     @WrapMethod(method = "checkMovementStatistics(DDD)V")
     private void smartmoving$movementStats(double x, double y, double z, Operation<Void> original) {
         ServerPlayerFacade facade = smartmoving$facade();
@@ -44,4 +48,5 @@ public abstract class ServerPlayerMixin implements SmartMovingServerPlayer {
             facade.moving.afterAddMovementStat();
         }
     }
+    //#endif
 }

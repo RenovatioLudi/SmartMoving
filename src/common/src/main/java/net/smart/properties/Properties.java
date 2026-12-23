@@ -80,7 +80,8 @@ public class Properties extends java.util.Properties
 
 	private List<Property<?>> addProperties(List<Property<?>> list, Class<?> type, boolean base)
 	{
-		if(base && type.getSuperclass() != null)
+		// java.util.Properties and above hold no options, and Java 17 does not open their fields
+		if(base && type.getSuperclass() != java.util.Properties.class)
 			addProperties(list, type.getSuperclass(), base);
 
 		Field[] fields = type.getDeclaredFields();

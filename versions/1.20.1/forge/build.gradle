@@ -24,6 +24,9 @@ legacyForge {
         client {
             client()
         }
+        server {
+            server()
+        }
     }
 
     mods {
