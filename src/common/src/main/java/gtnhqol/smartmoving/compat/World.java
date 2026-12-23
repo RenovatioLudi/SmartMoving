@@ -66,8 +66,13 @@ public final class World {
     public Material getLiquid(int x, int y, int z) {
         FluidState fluid = level.getFluidState(new BlockPos(x, y, z));
         if (fluid.isEmpty()) return null;
+        //#if <=26.3
         if (fluid.is(Fluids.LAVA) || fluid.is(Fluids.FLOWING_LAVA)) return Material.lava;
         if (fluid.is(Fluids.WATER) || fluid.is(Fluids.FLOWING_WATER)) return Material.water;
+        //#else
+        if (fluid.is(Fluids.LAVA)) return Material.lava;
+        if (fluid.is(Fluids.WATER)) return Material.water;
+        //#endif
         return null;
     }
 
@@ -75,7 +80,11 @@ public final class World {
     public int getLiquidMetadata(int x, int y, int z) {
         FluidState fluid = level.getFluidState(new BlockPos(x, y, z));
         if (fluid.isEmpty() || fluid.isSource()) return 0;
+        //#if <=26.3
         boolean falling = fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
+        //#else
+        boolean falling = fluid.isFalling();
+        //#endif
         return falling ? 8 : 8 - fluid.getAmount();
     }
 

@@ -79,7 +79,11 @@ public class EntityPlayer {
         prevRenderYawOffset = entity.yBodyRotO;
         rotationYawHead = entity.yHeadRot;
         prevRotationYawHead = entity.yHeadRotO;
+        //#if <=26.2
         swingProgress = entity.attackAnim;
+        //#else
+        swingProgress = entity.getSwingAnimation(1.0F);
+        //#endif
         ridingEntity = entity.getVehicle();
         capabilities.isFlying = entity.getAbilities().flying;
         capabilities.isCreativeMode = entity.getAbilities().instabuild;

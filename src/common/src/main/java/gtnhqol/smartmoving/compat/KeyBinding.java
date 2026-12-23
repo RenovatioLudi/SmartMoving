@@ -31,14 +31,22 @@ public final class KeyBinding {
     public boolean isKeyDown() {
         if (mapping == null || mapping.isUnbound()) return false;
         InputConstants.Key key = ((KeyMappingAccessor) mapping).smartmoving$getKey();
+        //#if <=1.21.1
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (key.getType() == InputConstants.Type.MOUSE) {
             return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.windowHandle(mc), key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         }
-        //#if >=26.1.2
+        return InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+        //#elif <=26.2
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.windowHandle(mc), key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        }
         return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
         //#else
-        return InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+        // a mouse button: the game's own mapping state (26.x keeps every mapping of a key)
+        if (key.getType() == InputConstants.Type.MOUSE) return mapping.isDown();
+        return InputConstants.isKeyDown(key.getValue());
         //#endif
     }
 }

@@ -9,7 +9,6 @@ import net.smart.moving.SmartMovingContext;
 import net.smart.moving.SmartMovingSelf;
 //#if >=26.1.2
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //#else
 import net.minecraft.client.gui.GuiGraphics;
@@ -139,8 +138,10 @@ public final class HudBars extends SmartMovingContext {
     }
 
     private static void drawIcon(int x, int y) {
-        //#if >=26.1.2
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ICONS, iOffset, jOffset, x * 9, y * 9, 9, 9, 256, 256);
+        //#if >=26.4
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ICONS, iOffset, jOffset, x * 9, y * 9, 9, 9, 256, 256);
+        //#elif >=26.1.2
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ICONS, iOffset, jOffset, x * 9, y * 9, 9, 9, 256, 256);
         //#else
         graphics.blit(ICONS, iOffset, jOffset, x * 9, y * 9, 9, 9);
         //#endif

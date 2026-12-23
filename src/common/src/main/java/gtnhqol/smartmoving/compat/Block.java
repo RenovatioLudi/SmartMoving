@@ -65,11 +65,21 @@ public class Block {
         return state.canOcclude() && !(this instanceof BlockSlab) && !(this instanceof BlockStairs);
     }
 
-    /** Forge's climbable hook: ladders, vines and every other block the game lets you climb. */
-    public net.minecraft.world.level.block.SoundType getSoundType() {
-        return state.getSoundType();
+    /** A block's step sound: the event's id with the block's volume and pitch. */
+    public record StepSound(String id, float volume, float pitch) {}
+
+    public StepSound getStepSound(World world) {
+        //#if <=26.3
+        net.minecraft.world.level.block.SoundType type = state.getSoundType();
+        return new StepSound(World.soundId(type.getStepSound()), type.getVolume(), type.getPitch());
+        //#else
+        net.minecraft.world.level.block.sounds.BlockSoundSet set = state.getSounds(world.level);
+        String id = set.stepSound().map(sound -> World.soundId(sound.value())).orElse("");
+        return new StepSound(id, set.volume(), set.pitch());
+        //#endif
     }
 
+    /** Forge's climbable hook: ladders, vines and every other block the game lets you climb. */
     public boolean isLadder() {
         return state.is(BlockTags.CLIMBABLE);
     }
@@ -133,11 +143,21 @@ public class Block {
         net.minecraft.world.level.block.Block b = state.getBlock();
         if (state.isAir()) return new Block(state, "air", 0, Material.air);
         if (b instanceof LiquidBlock) {
+            //#if <=26.3
             boolean lava = state.getFluidState().is(Fluids.LAVA) || state.getFluidState().is(Fluids.FLOWING_LAVA);
+            //#else
+            boolean lava = state.getFluidState().is(Fluids.LAVA);
+            //#endif
             return new BlockLiquid(state, lava ? "lava" : "water", state.getValue(BlockStateProperties.LEVEL),
                     lava ? Material.lava : Material.water);
         }
-        Material solid = state.blocksMotion() && !(b instanceof SnowLayerBlock) ? Material.rock : Material.plants;
+        //#if <=26.2
+        boolean blocks = state.blocksMotion();
+        //#else
+        boolean blocks = state.isSolid() && b != net.minecraft.world.level.block.Blocks.COBWEB
+                && b != net.minecraft.world.level.block.Blocks.BAMBOO_SAPLING;
+        //#endif
+        Material solid = blocks && !(b instanceof SnowLayerBlock) ? Material.rock : Material.plants;
         if (b instanceof LadderBlock) {
             // 1.7.10 ladder metadata: 2 faces north, 3 south, 4 west, 5 east
             int meta = switch (state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
@@ -154,7 +174,12 @@ public class Block {
             return new Block(state, "vine", meta, Material.plants);
         }
         if (b instanceof IronBarsBlock) {
+            //#if <=26.3
             boolean metal = state.getSoundType() != net.minecraft.world.level.block.SoundType.GLASS;
+            //#else
+            boolean metal = !state.getSounds().map(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS::equals)
+                    .orElse(false);
+            //#endif
             return new BlockPane(state, metal ? "iron_bars" : "glass_pane", 0, solid);
         }
         if (b instanceof WallBlock) return new BlockWall(state, "cobblestone_wall", 0, solid);

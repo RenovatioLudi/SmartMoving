@@ -1603,9 +1603,8 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 				nextClimbDistance++;
 				if(stepBlock != null)
 				{
-					net.minecraft.world.level.block.SoundType stepsound = stepBlock.getSoundType();
-					if(stepsound != null)
-						playSound(World.soundId(stepsound.getStepSound()), stepsound.getVolume() * 0.15F, stepsound.getPitch());
+					gtnhqol.smartmoving.compat.Block.StepSound stepsound = stepBlock.getStepSound(sp.worldObj);
+					playSound(stepsound.id(), stepsound.volume() * 0.15F, stepsound.pitch());
 				}
 			}
 		}

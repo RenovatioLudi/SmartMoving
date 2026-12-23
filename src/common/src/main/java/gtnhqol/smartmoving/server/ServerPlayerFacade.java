@@ -7,6 +7,7 @@ import gtnhqol.smartmoving.SmartMovingBody;
 import gtnhqol.smartmoving.compat.AxisAlignedBB;
 import gtnhqol.smartmoving.compat.World;
 import gtnhqol.smartmoving.mixin.ServerGamePacketListenerAccessor;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -42,7 +43,11 @@ public final class ServerPlayerFacade implements IEntityPlayerMP {
 
     @Override
     public void sendPacketToTrackedPlayers(byte[] packet) {
-        Platform.toTracking.accept(player, packet);
+        // everyone who has the player's chunk loaded; a client that does not see the player ignores the packet
+        ServerLevel level = (ServerLevel) player.level();
+        for (ServerPlayer other : level.getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {
+            if (other != player) Platform.toPlayer.accept(other, packet);
+        }
     }
 
     @Override

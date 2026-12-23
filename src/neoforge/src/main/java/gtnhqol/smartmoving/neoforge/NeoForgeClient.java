@@ -53,7 +53,11 @@ public final class NeoForgeClient {
                 //#else
                 ResourceLocation.fromNamespaceAndPath(Platform.MODID, "bars"),
                 //#endif
+                //#if <=26.3
                 (graphics, delta) -> HudBars.render(graphics)));
+                //#else
+                graphics -> HudBars.render(graphics)));
+                //#endif
 
         Platform.toServer = data -> {
             var connection = Minecraft.getInstance().getConnection();

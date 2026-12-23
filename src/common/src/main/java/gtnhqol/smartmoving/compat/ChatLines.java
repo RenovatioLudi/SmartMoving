@@ -17,7 +17,11 @@ final class ChatLines {
 
     static void write(int id, String key, Object... parameters) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //#if <=26.1.2
         ChatComponent chat = mc.gui.getChat();
+        //#else
+        ChatComponent chat = mc.gui.hud.getChat();
+        //#endif
         Object[] args = new Object[parameters == null ? 0 : parameters.length];
         for (int i = 0; i < args.length; i++) args[i] = String.valueOf(parameters[i]);
         Component message = Component.translatable(key, args);

@@ -32,9 +32,7 @@ public final class Minecraft {
         theWorld = mc.level == null ? null : World.of(mc.level);
         thePlayer = mc.player == null ? null : EntityPlayerSP.of(mc.player);
         // 1.7.10 read the keys while no screen was open (and behind the inventory, which let input through)
-        inGameHasFocus = mc.isWindowActive() && (mc.screen == null
-                || mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
-                || mc.screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
+        inGameHasFocus = mc.isWindowActive() && !isInputBlocked();
         if (gameSettings == null && mc.options != null) gameSettings = new GameSettings(mc.options);
     }
 
@@ -43,16 +41,22 @@ public final class Minecraft {
         return net.minecraft.client.Minecraft.getInstance().isLocalServer();
     }
 
+    private static net.minecraft.client.gui.screens.Screen screen() {
+        //#if <=26.1.2
+        return net.minecraft.client.Minecraft.getInstance().screen;
+        //#else
+        return net.minecraft.client.Minecraft.getInstance().gui.screen();
+        //#endif
+    }
+
     /** Whether a screen blocks movement input (the inventory screens let it through, as in 1.7.10). */
     public boolean isInputBlocked() {
-        return net.minecraft.client.Minecraft.getInstance().screen != null && !isInventoryOpen()
-                && !(net.minecraft.client.Minecraft.getInstance().screen
-                        instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
+        return screen() != null && !isInventoryOpen()
+                && !(screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
     }
 
     public boolean isInventoryOpen() {
-        return net.minecraft.client.Minecraft.getInstance().screen
-                instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+        return screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
     }
 
     /** The game mode (0 survival, 1 creative, 2 adventure, 3 spectator), or -1 outside a world. */
@@ -67,13 +71,15 @@ public final class Minecraft {
         ChatLines.write(id, key, parameters);
     }
 
+    //#if <=1.21.1
     static long windowHandle(net.minecraft.client.Minecraft mc) {
-        //#if >=26.1.2
-        return mc.getWindow().handle();
-        //#else
         return mc.getWindow().getWindow();
-        //#endif
     }
+    //#elif <=26.2
+    static long windowHandle(net.minecraft.client.Minecraft mc) {
+        return mc.getWindow().handle();
+    }
+    //#endif
 
     /** The player facade of an entity, or null if it is not a player. */
     public EntityPlayer getPlayer(int entityId) {

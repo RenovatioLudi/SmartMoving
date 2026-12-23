@@ -17,7 +17,11 @@ public interface SmartMovingPlayer {
     static void resetCamera(LocalPlayer player) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getCameraEntity() != player) return;
+        //#if <=26.1.2
         Camera camera = mc.gameRenderer.getMainCamera();
+        //#else
+        Camera camera = mc.gameRenderer.mainCamera();
+        //#endif
         ((CameraAccessor) camera).smartmoving$setEyeHeight(player.getEyeHeight());
         ((CameraAccessor) camera).smartmoving$setEyeHeightOld(player.getEyeHeight());
     }

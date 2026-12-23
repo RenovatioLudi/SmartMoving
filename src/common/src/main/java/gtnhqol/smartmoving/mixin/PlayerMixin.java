@@ -54,6 +54,12 @@ public abstract class PlayerMixin implements SmartMovingBody {
         }
     }
 
+    /** The end of vanilla's travel, which the local player only reaches when Smart Moving is not moving them. */
+    @Inject(method = "travel", at = @At("TAIL"))
+    private void smartmoving$travelled(Vec3 input, CallbackInfo ci) {
+        if ((Object) this instanceof LocalControl local) local.smartmoving$moved();
+    }
+
     @Inject(method = "isStayingOnGroundSurface", at = @At("HEAD"), cancellable = true)
     private void smartmoving$edge(CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()) {

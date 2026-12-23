@@ -13,6 +13,9 @@ public interface LocalControl {
     /** The source's moveEntityWithHeading in place of the game's travel. */
     void smartmoving$travel(Vec3 input);
 
+    /** After every travel: the movement statistics the source took after moveEntityWithHeading. */
+    void smartmoving$moved();
+
     /** The source handles jumps itself: true if the game's jump is not to happen. */
     boolean smartmoving$jump();
 

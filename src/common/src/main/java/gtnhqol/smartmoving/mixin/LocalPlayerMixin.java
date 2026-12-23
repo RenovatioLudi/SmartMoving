@@ -48,10 +48,18 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
         smartmoving$facade.store();
     }
 
+    @Inject(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;sendPosition()V"))
+    private void smartmoving$beforePosition(CallbackInfo ci) {
+        SmartMovingSelf moving = smartmoving$load();
+        // The server has to shrink its box first: the position that follows may not fit a standing player.
+        if (moving.heightOffset != 0) moving.addToSendQueue();
+        smartmoving$facade.store();
+    }
+
     @Inject(method = "tick", at = @At("TAIL"))
     private void smartmoving$afterUpdate(CallbackInfo ci) {
         SmartMovingSelf moving = smartmoving$load();
-        smartmoving$facade.statistics.calculateAllStats();
         moving.afterOnUpdate();
         smartmoving$facade.store();
     }
@@ -111,9 +119,17 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
         SmartMovingSelf moving = smartmoving$load();
         moving.moveEntityWithHeading(strafe, forward);
         smartmoving$facade.store();
+        smartmoving$moved();
         //#if <=1.21.1
         player.calculateEntityAnimation(false);
         //#endif
+    }
+
+    @Override
+    public void smartmoving$moved() {
+        if (smartmoving$facade == null) return;
+        smartmoving$load();
+        smartmoving$facade.statistics.calculateAllStats();
     }
 
     @Override

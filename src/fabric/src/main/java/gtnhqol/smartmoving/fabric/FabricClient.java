@@ -63,9 +63,12 @@ public final class FabricClient implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !ClientHooks.onChat(message.getString()));
         //#if <=1.21.1
         HudRenderCallback.EVENT.register((graphics, delta) -> HudBars.render(graphics));
-        //#else
+        //#elif <=26.3
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
                 (graphics, delta) -> HudBars.render(graphics));
+        //#else
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
+                graphics -> HudBars.render(graphics));
         //#endif
     }
 

@@ -21,9 +21,6 @@ public final class Platform {
     /** Server: sends one packet to a player, if their client has the mod. */
     public static BiConsumer<ServerPlayer, byte[]> toPlayer = (player, data) -> {
     };
-    /** Server: sends one packet to everyone who sees this player. */
-    public static BiConsumer<ServerPlayer, byte[]> toTracking = (player, data) -> {
-    };
     /** The loader's living jump event, which other mods listen to. */
     public static Consumer<LivingEntity> livingJump = entity -> {
     };
