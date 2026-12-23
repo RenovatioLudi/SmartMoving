@@ -30,6 +30,8 @@ F9 goes through Easy, Medium (the default), Hard and off in survival and adventu
 - Scaffolding, powder snow and cave, weeping and twisting vines climb as they do in the game.
 - Smart Moving steps aside while you are a spectator, riding, sleeping, gliding with an elytra or in a riptide spin.
 - Slow falling, levitation and gravity changes still apply.
+- On 26.2 and later the game opens its Friends screen with O. While Smart Moving's speed keys work (creative mode by
+  default), O changes your speed instead.
 - Support for old mods (PlayerAPI, RedPower, Better Than Wolves, Ropes+, Carpenter's Blocks and others) is gone with
   them.
 

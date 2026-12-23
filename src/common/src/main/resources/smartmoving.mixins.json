@@ -24,6 +24,7 @@
     "CameraAccessor",
     "ChatComponentAccessor",
     "ClientPacketListenerMixin",
+    "FriendsKeyMixin",
     "KeyMappingAccessor",
     "LocalPlayerMixin"
   ],
