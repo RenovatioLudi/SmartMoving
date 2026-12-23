@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "gtnhqol.smartmoving.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "smartmoving.refmap.json",
+  "mixins": [
+    "DimensionsMixin",
+    "EntityAccessor",
+    "LivingEntityAccessor",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerAccessor",
+    "ServerGamePacketListenerMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "AbstractClientPlayerMixin",
+    "CameraAccessor",
+    "ChatComponentAccessor",
+    "ClientPacketListenerMixin",
+    "KeyMappingAccessor",
+    "LocalPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

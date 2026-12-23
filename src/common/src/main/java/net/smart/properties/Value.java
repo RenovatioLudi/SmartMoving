@@ -20,8 +20,7 @@ package net.smart.properties;
 import java.io.*;
 import java.util.*;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
+import gtnhqol.smartmoving.compat.Keyboard;
 
 public class Value<T>
 {
@@ -629,10 +628,7 @@ public class Value<T>
 		if(keyCode == null)
 			return null;
 
-		if(keyCode >= 0)
-			return Keyboard.getKeyName(keyCode);
-
-		return Mouse.getButtonName(keyCode + 100);
+		return Keyboard.getKeyName(keyCode);
 	}
 
 	private static Integer toKeyCode(String keyName)
@@ -642,13 +638,7 @@ public class Value<T>
 
 		keyName = keyName.toUpperCase();
 		int keyCode = Keyboard.getKeyIndex(keyName);
-		if(keyCode > 0)
-			return keyCode;
-
-		keyCode = Mouse.getButtonIndex(keyName);
-		if(keyCode >= 0)
-			return keyCode - 100;
-		return null;
+		return keyCode != 0 ? keyCode : null;
 	}
 
 	private static Dictionary<Object, Set<Integer>> toBlockConfig(String[] config)

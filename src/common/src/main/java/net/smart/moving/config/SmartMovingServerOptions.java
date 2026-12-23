@@ -20,7 +20,7 @@ package net.smart.moving.config;
 import java.io.*;
 import java.util.*;
 
-import cpw.mods.fml.common.*;
+import gtnhqol.smartmoving.compat.*;
 
 import net.smart.moving.*;
 import net.smart.properties.*;
@@ -28,6 +28,8 @@ import net.smart.properties.Properties;
 
 public class SmartMovingServerOptions
 {
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Smart Moving");
+
 	public final SmartMovingConfig config;
 	public final File optionsPath;
 	private final Property<Map<String,String>> _userConfigKeys;
@@ -88,7 +90,7 @@ public class SmartMovingServerOptions
 		if(config._globalConfig.value)
 		{
 			if(!reconfig)
-				FMLLog.info(message + "overrides client configurations");
+				LOG.info(message + "overrides client configurations");
 
 			String postfix = getPostfix(username);
 
@@ -98,28 +100,28 @@ public class SmartMovingServerOptions
 
 				message += reconfig ? "changed to " : "uses ";
 				if(currentKey == null)
-					FMLLog.info(message + "default server configuration" + postfix);
+					LOG.info(message + "default server configuration" + postfix);
 				else
 				{
 					String configName = config._configKeyName.value;
 
 					message += "server configuration ";
 					if(configName.isEmpty())
-						FMLLog.info(message + "with key \"" + currentKey + "\"" + postfix);
+						LOG.info(message + "with key \"" + currentKey + "\"" + postfix);
 					else
-						FMLLog.info(message + "\"" + configName + "\"" + postfix);
+						LOG.info(message + "\"" + configName + "\"" + postfix);
 				}
 			}
 			else
-				FMLLog.info(message + "disabled" + postfix);
+				LOG.info(message + "disabled" + postfix);
 		}
 		else
-			FMLLog.info(message + "allows client configurations");
+			LOG.info(message + "allows client configurations");
 	}
 
 	private static void logSpeedState(SmartMovingConfig config, String username)
 	{
-		FMLLog.info("Smart Moving speed set to " + config.getSpeedPercent() + "%" + getPostfix(username));
+		LOG.info("Smart Moving speed set to " + config.getSpeedPercent() + "%" + getPostfix(username));
 	}
 
 	private static String getPostfix(String username)

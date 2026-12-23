@@ -17,16 +17,9 @@
 
 package net.smart.moving;
 
-import cpw.mods.fml.client.registry.*;
-import cpw.mods.fml.common.*;
-
-import net.minecraft.client.*;
-import net.minecraft.server.*;
-
 import net.smart.moving.config.*;
-import net.smart.render.*;
 
-public abstract class SmartMovingContext extends SmartRenderContext
+public abstract class SmartMovingContext extends net.smart.render.SmartRenderUtilities
 {
 	public static final float ClimbPullMotion = 0.3F;
 
@@ -55,53 +48,4 @@ public abstract class SmartMovingContext extends SmartRenderContext
 	public static final SmartMovingOptions Options = new SmartMovingOptions();
 	public static final SmartMovingServerConfig ServerConfig = new SmartMovingServerConfig();
 	public static SmartMovingClientConfig Config = Options;
-
-
-	private static boolean wasInitialized;
-
-	public static void onTickInGame()
-	{
-		Minecraft minecraft = Minecraft.getMinecraft();
-
-		if(minecraft.theWorld != null && minecraft.theWorld.isRemote)
-			SmartMovingFactory.handleMultiPlayerTick(minecraft);
-
-		Options.initializeForGameIfNeccessary();
-
-		initializeServerIfNecessary();
-	}
-
-	public static void initialize()
-	{
-		if(!wasInitialized)
-			net.smart.render.statistics.SmartStatisticsContext.setCalculateHorizontalStats(true);
-
-		ClientRegistry.registerKeyBinding(Options.keyBindGrab);
-		ClientRegistry.registerKeyBinding(Options.keyBindConfigToggle);
-		ClientRegistry.registerKeyBinding(Options.keyBindSpeedIncrease);
-		ClientRegistry.registerKeyBinding(Options.keyBindSpeedDecrease);
-
-		if(wasInitialized)
-			return;
-
-		wasInitialized = true;
-
-		System.out.println(SmartMovingInfo.ModComMessage);
-		FMLLog.getLogger().info(SmartMovingInfo.ModComMessage);
-	}
-
-	public static void initializeServerIfNecessary()
-	{
-		MinecraftServer currentMinecraftServer = MinecraftServer.getServer();
-		if(currentMinecraftServer != null && currentMinecraftServer != lastMinecraftServer)
-			SmartMovingServer.initialize(SmartMovingOptions.optionsPath, currentMinecraftServer.getGameType().getID(), Options);
-		lastMinecraftServer = currentMinecraftServer;
-	}
-
-	public static void registerRenderers()
-	{
-		registerRenderers(net.smart.moving.render.RenderPlayer.class);
-	}
-
-	private static MinecraftServer lastMinecraftServer = null;
 }

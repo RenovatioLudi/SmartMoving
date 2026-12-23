@@ -17,7 +17,7 @@
 
 package net.smart.moving;
 
-import net.minecraft.block.*;
+import gtnhqol.smartmoving.compat.*;
 
 public class ClimbGap
 {

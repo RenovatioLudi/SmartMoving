@@ -10,7 +10,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-A client-side quality of life mod ported from GT New Horizons, made by ${mod_authors}. Not affiliated with the GTNH team.
+Smart Moving from Minecraft 1.7.10: climbing, crawling, sliding, swimming, diving, flying and more jumps. A port of the GPL mod by Divisor, maintained for 1.7.10 by makamys. Install it on the server too.
 '''
 
 [[dependencies.${mod_id}]]
@@ -31,10 +31,5 @@ A client-side quality of life mod ported from GT New Horizons, made by ${mod_aut
     ordering="NONE"
     side="BOTH"
 
-# NEI Rewrite is optional: the mod adds to it when it is installed and runs without it.
-[[dependencies.${mod_id}]]
-    modId="notenoughitems"
-    type="optional"
-    versionRange="[0,)"
-    ordering="AFTER"
-    side="CLIENT"
+[[mixins]]
+config="smartmoving.mixins.json"

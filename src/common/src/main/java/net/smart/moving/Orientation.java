@@ -20,16 +20,8 @@ package net.smart.moving;
 import java.lang.reflect.*;
 import java.util.*;
 
-import net.minecraft.block.*;
-import net.minecraft.block.material.*;
-import net.minecraft.client.*;
-import net.minecraft.entity.*;
-import net.minecraft.entity.player.*;
-import net.minecraft.tileentity.*;
-import net.minecraft.util.*;
-import net.minecraft.world.*;
+import gtnhqol.smartmoving.compat.*;
 import net.smart.moving.config.*;
-import net.smart.utilities.*;
 
 public class Orientation extends SmartMovingContext
 {
@@ -200,7 +192,7 @@ public class Orientation extends SmartMovingContext
 		return null;
 	}
 
-	public double getHorizontalBorderGap(Entity entity)
+	public double getHorizontalBorderGap(EntityPlayer entity)
 	{
 		return getHorizontalBorderGap(entity.posX, entity.posZ);
 	}
@@ -558,12 +550,12 @@ public class Orientation extends SmartMovingContext
 		Block remoteId = getRemoteBlockId(0);
 		if(isEmpty(base_i, 0, base_k))
 		{
-			if(remoteId == Block.getBlockFromName("iron_bars") && headedToFrontWall(remote_i, 0, remote_k, remoteId))
+			if(Block.is(remoteId, "iron_bars") && headedToFrontWall(remote_i, 0, remote_k, remoteId))
 				return setHalfGrabType(HalfGrab, remoteId);
 		}
 
 		Block wallId = getWallBlockId(base_i, 0, base_k);
-		if(wallId == Block.getBlockFromName("iron_bars") && headedToBaseWall(0, wallId))
+		if(Block.is(wallId, "iron_bars") && headedToBaseWall(0, wallId))
 			return setHalfGrabType(HalfGrab, wallId, false);
 		if(wallId != null && isOnMiddleLadderFront(0))
 			return setHalfGrabType(AroundGrab, remoteId, false);
@@ -590,10 +582,10 @@ public class Orientation extends SmartMovingContext
 			if(isFence(belowWallId, base_i, -1, base_k) && headedToBaseWall(-1, belowWallId))
 				return setHalfGrabType(HalfGrab, belowWallId, false);
 
-			if(remoteId == Block.getBlockFromName("cobblestone_wall") && !headedToRemoteFlatWall(remoteId, 0))
+			if(Block.is(remoteId, "cobblestone_wall") && !headedToRemoteFlatWall(remoteId, 0))
 				return setHalfGrabType(HalfGrab, remoteId);
 
-			if(remoteBelowId == Block.getBlockFromName("cobblestone_wall") && !headedToRemoteFlatWall(remoteBelowId, -1))
+			if(Block.is(remoteBelowId, "cobblestone_wall") && !headedToRemoteFlatWall(remoteBelowId, -1))
 				return setHalfGrabType(HalfGrab, remoteBelowId);
 		}
 
@@ -688,7 +680,7 @@ public class Orientation extends SmartMovingContext
 
 		if(isEmpty(base_i, -1, base_k))
 		{
-			if(remoteBelowId == Block.getBlockFromName("iron_bars") && headedToFrontWall(remote_i, -1, remote_k, remoteBelowId))
+			if(Block.is(remoteBelowId, "iron_bars") && headedToFrontWall(remote_i, -1, remote_k, remoteBelowId))
 				return setBottomGrabType(HalfGrab, remoteBelowId);
 		}
 
@@ -701,10 +693,10 @@ public class Orientation extends SmartMovingContext
 				else if(headedToFrontSideWall(remote_i, -1, remote_k, remoteBelowId))
 					return setBottomGrabType(HalfGrab, remoteBelowId);
 
-			if(remoteBelowId == Block.getBlockFromName("cobblestone_wall") && !headedToRemoteFlatWall(remoteBelowId, -1))
+			if(Block.is(remoteBelowId, "cobblestone_wall") && !headedToRemoteFlatWall(remoteBelowId, -1))
 				return setHalfGrabType(HalfGrab, remoteBelowId);
 
-			if(remoteId == Block.getBlockFromName("cobblestone_wall") && !headedToRemoteFlatWall(remoteId, 0))
+			if(Block.is(remoteId, "cobblestone_wall") && !headedToRemoteFlatWall(remoteId, 0))
 				return setHalfGrabType(HalfGrab, remoteId);
 		}
 
@@ -713,7 +705,7 @@ public class Orientation extends SmartMovingContext
 		{
 			if(isEmpty(base_i - _i, 0, base_k - _k) && isEmpty(base_i - _i, -1, base_k - _k))
 			{
-				if(belowWallBlockId == Block.getBlockFromName("iron_bars") && headedToBaseWall(-1, belowWallBlockId))
+				if(Block.is(belowWallBlockId, "iron_bars") && headedToBaseWall(-1, belowWallBlockId))
 					return setBottomGrabType(HalfGrab, belowWallBlockId, false);
 				if(isOnMiddleLadderFront(-1))
 					return setHalfGrabType(AroundGrab, remoteId, false);
@@ -1018,12 +1010,12 @@ public class Orientation extends SmartMovingContext
 
 	public static boolean isLadder(Block block)
 	{
-		return block == Block.getBlockFromName("ladder");
+		return Block.is(block, "ladder");
 	}
 
 	public static boolean isVine(Block block)
 	{
-		return block == Block.getBlockFromName("vine");
+		return Block.is(block, "vine");
 	}
 
 	public static boolean isLadderOrVine(Block block)
@@ -1039,7 +1031,7 @@ public class Orientation extends SmartMovingContext
 	public static boolean isClimbable(World world, int i, int j, int k)
 	{
 		Block block = world.getBlock(i, j, k);
-		return block != null && block.isLadder(world, i, j, k, Minecraft.getMinecraft().thePlayer);
+		return block != null && block.isLadder();
 	}
 
 	private boolean isOnLadderFront(int j_offset)
@@ -1085,12 +1077,6 @@ public class Orientation extends SmartMovingContext
 
 	private static int getCarpentersBlockData(int i, int j_offset, int k)
 	{
-		if (isExternalBlockType(getBlock(i, j_offset, k), _blockCarpentersLadder))
-		{
-			TileEntity entity = getBlockTileEntity(i, j_offset, k);
-			if (entity != null)
-				return (Integer)Reflect.Invoke(_carpentersTEBaseBlockGetData, entity);
-		}
 		return -1;
 	}
 
@@ -1714,15 +1700,13 @@ public class Orientation extends SmartMovingContext
 	private boolean getWallFlag(Orientation direction, int i, int j_offset, int k, Block block)
 	{
 		if(block instanceof BlockPane)
-			return ((BlockPane)block).canPaneConnectToBlock(getBlock(i + direction._i, j_offset, k + direction._k));
+			return getBlock(i, j_offset, k).connects(direction._i, direction._k);
 		else if(isFenceBase(block))
 		{
 			if(block instanceof BlockFence)
-				return ((BlockFence)block).canConnectFenceTo(world, i + direction._i, local_offset + j_offset, k + direction._k);
+				return getBlock(i, j_offset, k).connects(direction._i, direction._k);
 			if(block instanceof BlockWall)
-				return ((BlockWall)block).canConnectWallTo(world, i + direction._i, local_offset + j_offset, k + direction._k);
-			else if(SmartMovingOptions.hasBetterMisc && _canConnectFenceTo != null)
-				return (Boolean)Reflect.Invoke(_canConnectFenceTo, block, world, i + direction._i, local_offset + j_offset, k + direction._k);
+				return getBlock(i, j_offset, k).connects(direction._i, direction._k);
 		}
 		else if (isFenceGate(block))
 		{
@@ -1777,7 +1761,7 @@ public class Orientation extends SmartMovingContext
 	{
 		if(isHalfBlock(block) && isHalfBlockBottomMetaData(metadata))
 			return true;
-		if(block == Block.getBlockFromName("bed"))
+		if(Block.is(block, "bed"))
 			return true;
 		if(SmartMovingOptions.hasBetterThanWolves && isAnchorId(block) && metadata == 1)
 			return true;
@@ -1869,9 +1853,9 @@ public class Orientation extends SmartMovingContext
 			return false;
 
 		boolean solid = isSolid(block.getMaterial());
-		if(solid && block == Block.getBlockFromName("standing_sign"))
+		if(solid && Block.is(block, "standing_sign"))
 			solid = false;
-		if(solid && block == Block.getBlockFromName("wall_sign"))
+		if(solid && Block.is(block, "wall_sign"))
 			solid = false;
 		if(solid && block instanceof BlockPressurePlate)
 			solid = false;
@@ -1892,9 +1876,9 @@ public class Orientation extends SmartMovingContext
 			return true;
 
 		boolean empty = !isSolid(block.getMaterial());
-		if(!empty && block == Block.getBlockFromName("standing_sign"))
+		if(!empty && Block.is(block, "standing_sign"))
 			empty = true;
-		if(!empty && block == Block.getBlockFromName("wall_sign"))
+		if(!empty && Block.is(block, "wall_sign"))
 			empty = true;
 		if(!empty && block instanceof BlockPressurePlate)
 			empty = true;
@@ -2008,7 +1992,7 @@ public class Orientation extends SmartMovingContext
 
 	private static boolean isDoor(Block block)
 	{
-		return block == Block.getBlockFromName("wooden_door") || block == Block.getBlockFromName("iron_door");
+		return Block.is(block, "wooden_door") || Block.is(block, "iron_door");
 	}
 
 	private static boolean isDoorTop(int metaData)
@@ -2147,7 +2131,7 @@ public class Orientation extends SmartMovingContext
 
 			Block belowId = getRemoteBlockId(j_offset - 1);
 			if(!accessible && isFence(belowId, remote_i, j_offset - 1, remote_k) && (!headedToFrontWall(remote_i, j_offset - 1, remote_k, belowId) || isWallBlock(getBaseBlockId(j_offset - 1), base_i, j_offset - 1, base_k)))
-				if(belowId != Block.getBlockFromName("cobblestone_wall") || headedToRemoteFlatWall(belowId, -1))
+				if(!Block.is(belowId, "cobblestone_wall") || headedToRemoteFlatWall(belowId, -1))
 					accessible = true;
 
 			if(!accessible && isDoor(id) && !rotate(180).isDoorFrontBlocked(remote_i, j_offset, remote_k))
@@ -2258,15 +2242,6 @@ public class Orientation extends SmartMovingContext
 		return empty;
 	}
 
-	private static int getRpCoverSides(int i, int j_offset, int k)
-	{
-		TileEntity tileEntity = getBlockTileEntity(i, j_offset, k);
-		Class<?> tileEntityClass = tileEntity.getClass();
-		while(!tileEntityClass.getSimpleName().equals("TileCovered"))
-			tileEntityClass = tileEntityClass.getSuperclass();
-		return (Integer)Reflect.GetField(tileEntityClass, tileEntity, new Name("CoverSides"));
-	}
-
 	private static boolean isRedPowerWire(Block block)
 	{
 		return hasBlockName(block, "tile.rpwire");
@@ -2299,9 +2274,10 @@ public class Orientation extends SmartMovingContext
 		return world.getBlockMetadata(i, local_offset + j_offset, k);
 	}
 
-	private static TileEntity getBlockTileEntity(int i, int j_offset, int k)
+	/** RedPower is not ported: its wires are never found, so this is never reached. */
+	private static int getRpCoverSides(int i, int j_offset, int k)
 	{
-		return world.getTileEntity(i, local_offset + j_offset, k);
+		return 0;
 	}
 
 	private static Block getBaseBlockId(int j_offset)
@@ -2429,7 +2405,6 @@ public class Orientation extends SmartMovingContext
 		return "UNKNOWN(" + _i + "," + _k + ")";
 	}
 
-	private static final Method _canConnectFenceTo;
 
 	private static final Block[] _knownFanceGateBlocks;
 	private static final Block[] _knownFenceBlocks;
@@ -2441,41 +2416,17 @@ public class Orientation extends SmartMovingContext
 
 	private static final Class<?>[] _ladderKitLadderTypes;
 	private static final Class<?> _blockCarpentersLadder;
-	private static final Method _carpentersTEBaseBlockGetData;
 
 	static
 	{
-		Class<?> modFenceBlock = Reflect.LoadClass(Block.class, SmartMovingInstall.ModBlockFence, false);
-		_canConnectFenceTo = modFenceBlock != null ? Reflect.GetMethod(modFenceBlock, new Name("canConnectFenceTo"), false, IBlockAccess.class, int.class, int.class, int.class) : null;
-
-		_blockCarpentersLadder = Reflect.LoadClass(Block.class, SmartMovingInstall.CarpentersBlockLadder, false);
-		if (_blockCarpentersLadder != null)
-		{
-			Class<?> carpentersTEBaseBlock = Reflect.LoadClass(Block.class, SmartMovingInstall.CarpentersTEBaseBlock, false);
-			_carpentersTEBaseBlockGetData = Reflect.GetMethod(carpentersTEBaseBlock, SmartMovingInstall.CarpentersTEBaseBlock_getData);
-		}
-		else
-			_carpentersTEBaseBlockGetData = null;
-
-		_knownFanceGateBlocks = new Block[] { Block.getBlockFromName("fence_gate") };
-		_knownFenceBlocks = new Block[] { Block.getBlockFromName("fence"), Block.getBlockFromName("nether_brick_fence") };
-		_knownWallBlocks = new Block[] { Block.getBlockFromName("cobblestone_wall") };
-		_knownHalfBlocks = new Block[] {Block.getBlockFromName("stone_slab"), Block.getBlockFromName("double_stone_slab"), Block.getBlockFromName("wooden_slab"), Block.getBlockFromName("double_wooden_slab") };
-		_knownCompactStairBlocks = new Block[] { Block.getBlockFromName("stone_stairs"), Block.getBlockFromName("oak_stairs"), Block.getBlockFromName("dark_oak_stairs"), Block.getBlockFromName("brick_stairs"), Block.getBlockFromName("nether_brick_stairs"), Block.getBlockFromName("sandstone_stairs"), Block.getBlockFromName("stone_brick_stairs"), Block.getBlockFromName("birch_stairs"), Block.getBlockFromName("jungle_stairs"), Block.getBlockFromName("spruce_stairs"), Block.getBlockFromName("quartz_stairs"), Block.getBlockFromName("acacia_stairs") };
-		_knownTrapDoorBlocks = new Block[] { Block.getBlockFromName("trapdoor") };
-		_knownThinWallBlocks = new Block[] { Block.getBlockFromName("iron_bars"), Block.getBlockFromName("glass_pane") };
-
-		Class<?> blockRopeLadder = Reflect.LoadClass(Block.class, SmartMovingInstall.BlockRopeLadder, false);
-		Class<?> blockSturdyLadder = Reflect.LoadClass(Block.class, SmartMovingInstall.BlockSturdyLadder, false);
-		if(blockRopeLadder != null)
-			if(blockSturdyLadder != null)
-				_ladderKitLadderTypes = new Class<?>[] { blockRopeLadder, blockSturdyLadder };
-			else
-				_ladderKitLadderTypes = new Class<?>[] { blockRopeLadder };
-		else
-			if(blockSturdyLadder != null)
-				_ladderKitLadderTypes = new Class<?>[] { blockSturdyLadder };
-			else
-				_ladderKitLadderTypes = null;
+		_blockCarpentersLadder = null;
+		_ladderKitLadderTypes = null;
+		_knownFanceGateBlocks = new Block[0];
+		_knownFenceBlocks = new Block[0];
+		_knownWallBlocks = new Block[0];
+		_knownHalfBlocks = new Block[0];
+		_knownCompactStairBlocks = new Block[0];
+		_knownTrapDoorBlocks = new Block[0];
+		_knownThinWallBlocks = new Block[0];
 	}
 }

@@ -17,29 +17,11 @@
 
 package net.smart.moving;
 
-import java.lang.reflect.*;
 import java.util.*;
 
-import net.minecraft.block.*;
-import net.minecraft.block.Block.*;
-import net.minecraft.client.*;
-import net.minecraft.client.entity.*;
-import net.minecraft.client.gui.*;
-import net.minecraft.client.gui.inventory.*;
-import net.minecraft.client.settings.*;
-import net.minecraft.entity.*;
-import net.minecraft.entity.ai.attributes.*;
-import net.minecraft.entity.player.*;
-import net.minecraft.entity.player.EntityPlayer.*;
-import net.minecraft.item.*;
-import net.minecraft.nbt.*;
-import net.minecraft.network.play.client.*;
-import net.minecraft.potion.*;
-import net.minecraft.stats.*;
-import net.minecraft.util.*;
+import gtnhqol.smartmoving.compat.*;
 import net.smart.moving.config.*;
-import net.smart.moving.render.*;
-import net.smart.utilities.*;
+import gtnhqol.smartmoving.Platform;
 
 @SuppressWarnings("static-access")
 public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
@@ -141,8 +123,6 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		double diffY = sp.posY - d1_S;
 		double diffZ = sp.posZ - d2_S;
 
-		sp.addMovementStat(diffX, diffY, diffZ);
-
 		handleExhaustion(diffX, diffY, diffZ);
 	}
 
@@ -170,12 +150,13 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 			float itemFactor = 0.2F;
 			if(Config.enabled)
 			{
-				Item item = sp.getItemInUse().getItem();
-				if(item instanceof ItemSword)
+				// blocking was 1.7.10's sword use; shields block now
+				String use = sp.getItemUseAnimation();
+				if(use.equals("BLOCK"))
 					itemFactor = Config._usageSwordSpeedFactor.value;
-				else if(item instanceof ItemBow)
+				else if(use.equals("BOW") || use.equals("CROSSBOW"))
 					itemFactor = Config._usageBowSpeedFactor.value;
-				else if(item instanceof ItemFood)
+				else if(use.equals("EAT"))
 					itemFactor = Config._usageFoodSpeedFactor.value;
 				else
 					itemFactor = Config._usageSpeedFactor.value;
@@ -988,7 +969,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 							handsClimbing = handsClimbing.ToUp();
 
-							if(feetClimbing == FeetClimbing.FastUp && !(handsClimbing == HandsClimbing.None && sp.onGround && out_feetClimbGap.Block != Block.getBlockFromName("bed")))
+							if(feetClimbing == FeetClimbing.FastUp && !(handsClimbing == HandsClimbing.None && sp.onGround && !Block.is(out_feetClimbGap.Block, "bed")))
 							{
 								// climbing fast
 								setShouldClimbSpeed(FastUpMotion, HandsClimbing.NoGrab, FeetClimbing.DownStep);
@@ -1098,13 +1079,13 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 				if(SmartMovingOptions.hasRedPowerWire && !isClimbing && wantClimbUp && wasClimbing) // to climb up RedPower wire bottom covers
 					sp.motionY = 0.15;
 
-				isHandsVineClimbing = isClimbing && handsEdgeBlock == Block.getBlockFromName("vine");
-				isFeetVineClimbing = isClimbing && feetEdgeBlock == Block.getBlockFromName("vine");
+				isHandsVineClimbing = isClimbing && Block.is(handsEdgeBlock, "vine");
+				isFeetVineClimbing = isClimbing && Block.is(feetEdgeBlock, "vine");
 
 				isVineAnyClimbing = isHandsVineClimbing || isFeetVineClimbing;
 
 				isVineOnlyClimbing = isVineAnyClimbing &&
-					!(handsEdgeBlock != null && handsEdgeBlock != Block.getBlockFromName("vine") || feetEdgeBlock != null && feetEdgeBlock != Block.getBlockFromName("vine"));
+					!(handsEdgeBlock != null && !Block.is(handsEdgeBlock, "vine") || feetEdgeBlock != null && !Block.is(feetEdgeBlock, "vine"));
 			}
 		}
 	}
@@ -1272,7 +1253,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 			if(exhaustion > 0)
 			{
-				boolean exhaustionLossPossible = !Config.isExhaustionLossHungerEnabled() || sp.getFoodStats().getFoodLevel() > Config._exhaustionLossFoodLevelMinimum.value;
+				boolean exhaustionLossPossible = !Config.isExhaustionLossHungerEnabled() || sp.getFoodLevel() > Config._exhaustionLossFoodLevelMinimum.value;
 				if(exhaustionLossPossible)
 				{
 					float exhaustionLossFactor = Config.getFactor(false, sp.onGround, isStanding, isStill, isSlow, isRunning, isFast, isClimbing, isClimbCrawling, isCeilingClimbing, isDipping, isSwimming, isDiving, isCrawling, isCrawlClimbing);
@@ -1567,20 +1548,6 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		beforeMoveEntityPosY = sp.posZ;
 		beforeMoveEntityPosZ = sp.posY;
 
-		if(esp.movementInput.sneak || sneakToggled)
-			if(isSwimming || isDiving || isCrawling || isClimbing || (!Config.isSneakingEnabled() && !isSneaking()))
-				sp.ySize = 0F;
-			else if(isSlow)
-				sp.ySize = 0.6F;
-			else
-				sp.ySize = 0F;
-
-		if(isSliding || isCrawling)
-		{
-			beforeDistanceWalkedModified = sp.distanceWalkedModified;
-			sp.distanceWalkedModified = Float.MIN_VALUE;
-		}
-
 		if(wantWallJumping)
 		{
 			int collisions = calculateSeparateCollisions(d, d1, d2);
@@ -1602,9 +1569,6 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 	@SuppressWarnings("unused")
 	public void afterMoveEntity(double d, double d1, double d2)
 	{
-		if(isSliding || isCrawling)
-			sp.distanceWalkedModified = beforeDistanceWalkedModified;
-
 		if(heightOffset != 0F)
 			sp.posY = sp.posY + heightOffset;
 
@@ -1639,9 +1603,9 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 				nextClimbDistance++;
 				if(stepBlock != null)
 				{
-					SoundType stepsound = stepBlock.stepSound;
+					net.minecraft.world.level.block.SoundType stepsound = stepBlock.getSoundType();
 					if(stepsound != null)
-						playSound(stepsound.getStepResourcePath(), stepsound.getVolume() * 0.15F, stepsound.getPitch());
+						playSound(World.soundId(stepsound.getStepSound()), stepsound.getVolume() * 0.15F, stepsound.getPitch());
 				}
 			}
 		}
@@ -1652,30 +1616,19 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 			if(distanceSwom > SwimSoundDistance)
 			{
 				Random rand = sp.getRNG();
-				playSound("random.splash", 0.05F, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
+				playSound(SplashSound, 0.05F, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
 
 				distanceSwom -= SwimSoundDistance;
 			}
 		}
 	}
 
+	private static final String SplashSound = "minecraft:entity.generic.splash";
+
 	private void playSound(String id, float volume, float pitch)
 	{
-		Minecraft.getMinecraft().theWorld.playSound(sp.posX, sp.posY - sp.yOffset, sp.posZ, id, volume, pitch, false);
+		sp.worldObj.playLocalSound(sp.posX, sp.posY - sp.yOffset, sp.posZ, id, volume, pitch);
 		SmartMovingPacketStream.sendSound(SmartMovingComm.instance, id, volume, pitch);
-	}
-
-	@SuppressWarnings("unused")
-	public void beforeSleepInBedAt(int i, int j, int k)
-	{
-		if(!isp.getSleepingField())
-			updateEntityActionState(true);
-	}
-
-	public EnumStatus sleepInBedAt(int i, int j, int k)
-	{
-		beforeSleepInBedAt(i, j, k);
-		return isp.localSleepInBedAt(i, j, k);
 	}
 
 	private void resetHeightOffset()
@@ -1705,32 +1658,10 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 	boolean wasOnGround;
 
-	public float getBrightness(float f)
+	/** Whether the game may push the player out of blocks (not right after a teleport). */
+	public boolean mayPushOutOfBlocks()
 	{
-		sp.posY -= heightOffset;
-		float result = isp.localGetBrightness(f);
-		sp.posY += heightOffset;
-		return result;
-	}
-
-	public int getBrightnessForRender(float f)
-	{
-		sp.posY -= heightOffset;
-		int result = isp.localGetBrightnessForRender(f);
-		sp.posY += heightOffset;
-		return result;
-	}
-
-	public boolean pushOutOfBlocks(double d, double d1, double d2)
-	{
-		if(multiPlayerInitialized > 0)
-			return false;
-
-		boolean top = false;
-		if(heightOffset != 0F)
-			top = sp.height > 1F;
-
-		return pushOutOfBlocks(d, d1, d2, top);
+		return multiPlayerInitialized <= 0;
 	}
 
 	public void beforeOnUpdate()
@@ -1743,19 +1674,12 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 		isJumping = false;
 
-		if(sp.worldObj.isRemote && updateCounter < 10)
-		{
-			List<?> chatMessageList = (List<?>)Reflect.GetField(GuiNewChat.class, isp.getMcField().ingameGUI.getChatGUI(), SmartMovingInstall.GuiNewChat_chatMessageList);
-			for(int i=0; i<chatMessageList.size(); i++)
-				if(SmartMovingComm.processBlockCode(((ChatLine)chatMessageList.get(i)).func_151461_a().getUnformattedText()))
-					chatMessageList.remove(i--);
-			updateCounter++;
-		}
 	}
 
 	public void afterOnUpdate()
 	{
-		correctOnUpdate(isSwimming || isDiving || isDipping || isCrawling, isSwimming);
+		// the source also undid flowing water's push on swimmers here; the isPushedByFluid mixin does that
+		correctOnUpdate(isSwimming || isDiving || isDipping || isCrawling);
 
 		spawnParticles(isp.getMcField(), sp.motionX, sp.motionZ);
 
@@ -1812,7 +1736,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 		if(wasInventory)
 			sp.prevRotationYawHead = sp.rotationYawHead;
-		wasInventory = isp.getMcField().currentScreen instanceof GuiInventory;
+		wasInventory = isp.getMcField().isInventoryOpen();
 	}
 
 	boolean wasCapabilitiesIsFlying;
@@ -1826,10 +1750,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 	{
 		if(Options._flyWhileOnGround.value && !(sneakButton.Pressed && grabButton.Pressed) && wasCapabilitiesIsFlying && !sp.capabilities.isFlying && sp.onGround)
 		{
-			sp.cameraYaw = 0;
-			sp.prevCameraYaw = 0;
-			sp.capabilities.isFlying = true;
-			((EntityClientPlayerMP)sp).sendQueue.addToSendQueue(new C13PacketPlayerAbilities(sp.capabilities));
+			esp.resumeFlying();
 		}
 	}
 
@@ -1907,7 +1828,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 					if(tryJump(Config.Up, true, null, null))
 					{
 						Random rand = sp.getRNG();
-						playSound("random.splash", 0.05F, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
+						playSound(SplashSound, 0.05F, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
 					}
 				}
 			}
@@ -2026,7 +1947,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 				maxExhaustionForAction = Math.min(maxExhaustionForAction, maxExhausionForJump + Config.getJumpExhaustionGain(speed, type, jumpCharge));
 			}
 
-			float jumpFactor = sp.isPotionActive(Potion.jump) ? 1 + (sp.getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.2F : 1;
+			float jumpFactor = 1 + sp.getJumpBoostLevel() * 0.2F;
 			float horizontalJumpFactor = Config.getJumpHorizontalFactor(speed, type) * jumpFactor;
 			float verticalJumpFactor = Config.getJumpVerticalFactor(speed, type) * jumpFactor;
 			float jumpChargeFactor = charged ? Config.getJumpChargeFactor(jumpCharge) : 1F;
@@ -2048,10 +1969,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 			{
 				verticalMotion = 0.41999998688697815D;
 
-				if (sp.isPotionActive(Potion.jump))
-				{
-					verticalMotion += (double)((float)(sp.getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.1F);
-				}
+				verticalMotion += (double)((float)sp.getJumpBoostLevel() * 0.1F);
 
 				if (sp.isSprinting())
 				{
@@ -2113,7 +2031,6 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 			if(up && !noVertical)
 			{
 				sp.motionY = verticalMotion;
-				sp.addStat(StatList.jumpStat, 1);
 				isSprintJump = isFast;
 			}
 
@@ -2231,12 +2148,9 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 	private void handleCrash(float fallDamageStartDistance, float fallDamageFactor)
 	{
-		if(sp.fallDistance >= 2.0F)
-			sp.addStat(StatList.distanceFallenStat, (int)Math.round(sp.fallDistance * 100D));
-
 		if(sp.fallDistance >= fallDamageStartDistance)
 		{
-			sp.attackEntityFrom(DamageSource.fall, (int)Math.ceil((sp.fallDistance - fallDamageStartDistance) * fallDamageFactor));
+			// the source damaged the client's player here, which does nothing: the server's fall damage counts
 			distanceClimbedModified = nextClimbDistance; // to force step sound
 		}
 		sp.fallDistance = 0F;
@@ -2390,7 +2304,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		// double verticalSpeedSquare = (sp.motionY + HoldMotion) * (sp.motionY + HoldMotion);
 		// double speedSquare = horizontalSpeedSquare + verticalSpeedSquare;
 
-		boolean blocked = minecraft.currentScreen != null && !minecraft.currentScreen.allowUserInput;
+		boolean blocked = minecraft.isInputBlocked();
 
 		boolean mustCrawl = false;
 		double crawlStandUpBottom = -1;
@@ -2667,7 +2581,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 			else
 				minTickDistance = 0.07;
 
-			isClimbSprintSpeed = net.smart.render.statistics.SmartStatisticsFactory.getInstance(sp).getTickDistance() >= minTickDistance;
+			isClimbSprintSpeed = sp.statistics.getTickDistance() >= minTickDistance;
 		}
 
 		boolean canAnySprint = preferSprint && !sp.isBurning() && (Config._sprintDuringItemUsage.value || !sp.isUsingItem());
@@ -3189,7 +3103,8 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 		boolean sendStatePacket = state != prevPacketState;
 
-		int currentWorldPlayerEntitiesSize = sp.worldObj.playerEntities.size();
+		java.util.List<? extends net.minecraft.world.entity.player.Player> players = sp.worldObj.level.players();
+		int currentWorldPlayerEntitiesSize = players.size();
 		if(currentWorldPlayerEntitiesSize == 0)
 		{
 			sendStatePacket = false;
@@ -3198,7 +3113,7 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		}
 		else
 		{
-			int currentWorldPlayerLastEnttyId = ((Entity)sp.worldObj.playerEntities.get(currentWorldPlayerEntitiesSize - 1)).getEntityId();
+			int currentWorldPlayerLastEnttyId = players.get(currentWorldPlayerEntitiesSize - 1).getId();
 			if(currentWorldPlayerEntitiesSize != lastWorldPlayerEntitiesSize)
 			{
 				if(currentWorldPlayerEntitiesSize > lastWorldPlayerEntitiesSize)
@@ -3241,23 +3156,10 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		return sp.isSprinting() && !isFast && (sp.onGround || vanilla());
 	}
 
-	public void beforeGetSleepTimer()
-	{
-		SmartMovingRender.renderGuiIngame(isp.getMcField());
-	}
-
 	public void jump()
 	{
 		jumpAvoided = true;
 		jumpPending = true;
-	}
-
-	public void writeEntityToNBT(NBTTagCompound nBTTagCompound)
-	{
-		isp.localWriteEntityToNBT(nBTTagCompound);
-		NBTTagCompound abilities = nBTTagCompound.getCompoundTag("abilities");
-		if(abilities != null && abilities.hasKey("flying"))
-			abilities.setBoolean("flying", sp.capabilities.isFlying);
 	}
 
 	@Override
@@ -3284,19 +3186,15 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 	public void onLivingJump()
 	{
-		net.minecraftforge.common.ForgeHooks.onLivingJump(sp);
+		Platform.onLivingJump(sp.entity);
 	}
 
-	public float getFOVMultiplier()
+	/** The movement speed the field of view is computed from (the source faded it in and out). */
+	public float getFOVSpeed(float vanillaSpeed)
 	{
-		if(!Config.enabled)
-			return isp.localGetFOVMultiplier();
-
-		float landMovmentFactor = getLandMovementFactor();
-		setLandMovementFactor(fadingPerspectiveFactor);
-		float result = isp.localGetFOVMultiplier();
-		setLandMovementFactor(landMovmentFactor);
-		return result;
+		if(!Config.enabled || fadingPerspectiveFactor == -1)
+			return vanillaSpeed;
+		return fadingPerspectiveFactor;
 	}
 
 	public float getLandMovementFactor()
@@ -3304,14 +3202,9 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		return sp.getAIMoveSpeed();
 	}
 
-	public void setLandMovementFactor(float landMovementFactor)
-	{
-		Reflect.SetField(ModifiableAttributeInstance.class, sp.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SmartMovingInstall.ModifiableAttributeInstance_attributeValue, landMovementFactor);
-	}
-
 	public static boolean isRopeSliding()
 	{
-		return onZipLine != null && Reflect.GetField(onZipLine, null) != null;
+		return false;
 	}
 
 	public void beforeActivateBlockOrUseItem()
@@ -3340,6 +3233,5 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 
 	private Boolean forceIsSneaking;
 
-	private static Class<?> ropesPlusClient = Reflect.LoadClass(SmartMovingInstall.class, SmartMovingInstall.RopesPlusClient, false);
-	private static Field onZipLine = ropesPlusClient != null ? Reflect.GetField(ropesPlusClient, SmartMovingInstall.RopesPlusClient_onZipLine, false) : null;
+
 }

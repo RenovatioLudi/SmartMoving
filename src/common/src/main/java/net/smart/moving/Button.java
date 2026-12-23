@@ -17,12 +17,8 @@
 
 package net.smart.moving;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
+import gtnhqol.smartmoving.compat.*;
 
-import net.minecraft.client.*;
-import net.minecraft.client.gui.*;
-import net.minecraft.client.settings.*;
 
 public class Button extends SmartMovingContext
 {
@@ -32,14 +28,10 @@ public class Button extends SmartMovingContext
 	public boolean StartPressed;
 	public boolean StopPressed;
 
+	/** The physical key, read while the game has the input (no screen open but the inventory). */
 	public void update(KeyBinding binding)
 	{
-		update(Minecraft.getMinecraft().inGameHasFocus && isKeyDown(binding));
-	}
-
-	public void update(int keyCode)
-	{
-		update(Minecraft.getMinecraft().inGameHasFocus && isKeyDown(keyCode));
+		update(Minecraft.getMinecraft().inGameHasFocus && binding.isKeyDown());
 	}
 
 	public void update(boolean pressed)
@@ -49,25 +41,5 @@ public class Button extends SmartMovingContext
 
 		StartPressed = !WasPressed && Pressed;
 		StopPressed = WasPressed && !Pressed;
-	}
-
-	private static boolean isKeyDown(KeyBinding keyBinding)
-	{
-		return isKeyDown(keyBinding, keyBinding.isPressed());
-	}
-
-	private static boolean isKeyDown(KeyBinding keyBinding, boolean wasDown)
-	{
-		GuiScreen currentScreen = Minecraft.getMinecraft().currentScreen;
-		if(currentScreen == null || currentScreen.allowUserInput)
-			return isKeyDown(keyBinding.getKeyCode());
-		return wasDown;
-	}
-
-	private static boolean isKeyDown(int keyCode)
-	{
-		if(keyCode >= 0)
-			return Keyboard.isKeyDown(keyCode);
-		return Mouse.isButtonDown(keyCode + 100);
 	}
 }

@@ -17,11 +17,7 @@
 
 package net.smart.moving;
 
-import net.minecraft.block.*;
-import net.minecraft.client.*;
-import net.minecraft.client.particle.*;
-import net.minecraft.entity.player.*;
-import net.minecraft.util.*;
+import gtnhqol.smartmoving.compat.*;
 
 public abstract class SmartMoving extends SmartMovingBase
 {
@@ -58,6 +54,10 @@ public abstract class SmartMoving extends SmartMovingBase
 
 	private float spawnSlindingParticle;
 	private float spawnSwimmingParticle;
+
+	/** Smart Render's body turn kept for the renderer: a wall or back jump turns the model at once. */
+	public float renderTurnAdd;
+	public Float renderTurnSet;
 
 	public SmartMoving(EntityPlayer sp, IEntityPlayerSP isp)
 	{
@@ -101,8 +101,7 @@ public abstract class SmartMoving extends SmartMovingBase
 				{
 					double posX = sp.posX + getSpawnOffset();
 					double posZ = sp.posZ + getSpawnOffset();
-					int metaData = sp.worldObj.getBlockMetadata(i, j, k);
-					sp.worldObj.spawnParticle("blockcrack_" + Block.getIdFromBlock(block) + "_" + metaData, posX, posY, posZ, motionX, motionY, motionZ);
+					sp.worldObj.spawnBlockCrack(block, posX, posY, posZ, motionX, motionY, motionZ);
 					spawnSlindingParticle -= maxSpawnSlindingParticle;
 				}
 			}
@@ -125,11 +124,7 @@ public abstract class SmartMoving extends SmartMovingBase
 			{
 				double posX = sp.posX + getSpawnOffset();
 				double posZ = sp.posZ + getSpawnOffset();
-				EntityFX splash = isLava ? new EntityLavaFX(sp.worldObj, posX, posY, posZ) : new EntitySplashFX(sp.worldObj, posX, posY, posZ, 0, 0, 0);
-				splash.motionX = 0;
-				splash.motionY = 0.2;
-				splash.motionZ = 0;
-				minecraft.effectRenderer.addEffect(splash);
+				sp.worldObj.spawnParticle(isLava ? net.minecraft.core.particles.ParticleTypes.LAVA : net.minecraft.core.particles.ParticleTypes.SPLASH, posX, posY, posZ, 0, 0.2, 0);
 
 				spawnSwimmingParticle -= maxSpawnSwimmingParticle;
 			}
@@ -143,14 +138,14 @@ public abstract class SmartMoving extends SmartMovingBase
 
 	protected void onStartClimbBackJump()
 	{
-		net.smart.render.SmartRenderRender.getPreviousRendererData(sp).rotateAngleY += isHeadJumping ? Half : Quarter;
+		renderTurnAdd += isHeadJumping ? Half : Quarter;
 		isClimbBackJumping = true;
 	}
 
 	protected void onStartWallJump(Float angle)
 	{
 		if (angle != null)
-			net.smart.render.SmartRenderRender.getPreviousRendererData(sp).rotateAngleY = angle / RadiantToAngle;
+			renderTurnSet = angle / RadiantToAngle;
 		isWallJumping = true;
 		sp.fallDistance = 0F;
 	}

@@ -20,15 +20,14 @@ package net.smart.moving;
 import java.io.*;
 import java.util.*;
 
-import cpw.mods.fml.common.*;
-import cpw.mods.fml.common.network.internal.*;
-import net.minecraft.entity.*;
-import net.minecraft.util.*;
+import gtnhqol.smartmoving.compat.*;
 import net.smart.moving.config.*;
 import net.smart.properties.*;
+import net.minecraft.world.entity.Entity;
 
 public class SmartMovingServer
 {
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Smart Moving");
 	public static final float SmallSizeItemGrabHeight = 0.25F;
 
 	protected final IEntityPlayerMP mp;
@@ -37,7 +36,6 @@ public class SmartMovingServer
 	private boolean initialized = false;
 	private boolean withinOnLivingUpdate = false;
 
-	public boolean crawlingInitialized;
 	public int crawlingCooldown;
 	public boolean isCrawling;
 	public boolean isSmall;
@@ -45,8 +43,6 @@ public class SmartMovingServer
 
 	private int disableAddExhaustionDepth;
 	private boolean disableAddExhaustion;
-	private boolean isSneakButtonPressed;
-	private Boolean forceIsSneaking;
 
 	public SmartMovingServer(IEntityPlayerMP mp, boolean onTheFly)
 	{
@@ -66,7 +62,7 @@ public class SmartMovingServer
 		initialized = true;
 	}
 
-	public void processStatePacket(FMLProxyPacket packet, long state)
+	public void processStatePacket(byte[] packet, long state)
 	{
 		if(!initialized)
 			initialize(false);
@@ -82,8 +78,6 @@ public class SmartMovingServer
 		boolean isCeilingClimbing = ((state >>> 18) & 1) != 0;
 
 		boolean isWallJumping = ((state >>> 31) & 1) != 0;
-
-		isSneakButtonPressed = ((state >>> 33) & 1) != 0;
 
 		resetFallDistance = isClimbing || isCrawlClimbing || isCeilingClimbing || isWallJumping;
 		resetTicksForFloatKick = isClimbing || isCrawlClimbing || isCeilingClimbing;
@@ -108,9 +102,9 @@ public class SmartMovingServer
 			message += " version \"" + clientConfigurationVersion + "\"";
 
 		if(warn)
-			FMLLog.warning(message);
+			LOG.warn(message);
 		else
-			FMLLog.info(message);
+			LOG.info(message);
 	}
 
 	public void processConfigChangePacket(String localUserName)
@@ -123,7 +117,7 @@ public class SmartMovingServer
 
 		String username = mp.getUsername();
 
-		if(localUserName == username)
+		if(username.equals(localUserName))
 		{
 			toggleConfig();
 			return;
@@ -168,7 +162,7 @@ public class SmartMovingServer
 	{
 		String username = mp.getUsername();
 
-		if(localUserName == username)
+		if(username.equals(localUserName))
 			return true;
 
 		String[] rightPlayerNames = rights.value;
@@ -219,7 +213,7 @@ public class SmartMovingServer
 	{
 		Options = config;
 		optionsHandler = new SmartMovingServerOptions(Options, optionsPath, gameType);
-		FMLLog.getLogger().info(SmartMovingInfo.ModComMessage);
+		LOG.info(SmartMovingInfo.ModComMessage);
 	}
 
 	public void setCrawling(boolean crawling)
@@ -233,22 +227,6 @@ public class SmartMovingServer
 	{
 		mp.setHeight(isSmall ? 0.8F : 1.8F);
 		this.isSmall = isSmall;
-	}
-
-	@SuppressWarnings("unused")
-	public void afterSetPosition(double d, double d1, double d2)
-	{
-		if(!crawlingInitialized)
-			mp.setMaxY(mp.getMinY() + mp.getHeight() - 1);
-	}
-
-	public void beforeIsPlayerSleeping()
-	{
-		if(!crawlingInitialized)
-		{
-			mp.setMaxY(mp.getMinY() + mp.getHeight());
-			crawlingInitialized = true;
-		}
 	}
 
 	public void beforeOnUpdate()
@@ -303,10 +281,9 @@ public class SmartMovingServer
 		return mp.localIsEntityInsideOpaqueBlock();
 	}
 
-	public void addMovementStat(double var1, double var3, double var5)
+	/** After the game has counted a movement: add the client's hunger in place of the game's. */
+	public void afterAddMovementStat()
 	{
-		beforeAddMovingHungerBatch();
-		mp.localAddMovementStat(var1, var3, var5);
 		if(disableAddExhaustion && hunger != 0 && !withinOnLivingUpdate)
 			mp.localAddExhaustion(hunger);
 		afterAddMovingHungerBatch();
@@ -319,10 +296,10 @@ public class SmartMovingServer
 			disableAddExhaustion = true;
 	}
 
-	public void addExhaustion(float exhaustion)
+	/** Whether the game's own exhaustion is to be dropped (its movement exhaustion, in a batch). */
+	public boolean isAddExhaustionDisabled()
 	{
-		if(!disableAddExhaustion)
-			mp.localAddExhaustion(exhaustion);
+		return disableAddExhaustion;
 	}
 
 	public void afterAddMovingHungerBatch()
@@ -330,24 +307,6 @@ public class SmartMovingServer
 		disableAddExhaustionDepth--;
 		if(disableAddExhaustionDepth == 0)
 			disableAddExhaustion = false;
-	}
-
-	public boolean isSneaking()
-	{
-		if(forceIsSneaking != null)
-			return forceIsSneaking;
-
-		return mp.localIsSneaking();
-	}
-
-	public void beforeActivateBlockOrUseItem()
-	{
-		forceIsSneaking = isSneakButtonPressed;
-	}
-
-	public void afterActivateBlockOrUseItem()
-	{
-		forceIsSneaking = null;
 	}
 
 	public static SmartMovingConfig Options = null;

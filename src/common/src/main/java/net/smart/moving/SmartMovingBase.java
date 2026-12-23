@@ -19,14 +19,7 @@ package net.smart.moving;
 
 import java.util.*;
 
-import net.minecraft.block.*;
-import net.minecraft.block.material.*;
-import net.minecraft.client.*;
-import net.minecraft.client.entity.*;
-import net.minecraft.entity.*;
-import net.minecraft.entity.player.*;
-import net.minecraft.util.*;
-import net.minecraft.world.*;
+import gtnhqol.smartmoving.compat.*;
 import net.smart.moving.config.*;
 
 public abstract class SmartMovingBase extends SmartMovingContext
@@ -123,36 +116,25 @@ public abstract class SmartMovingBase extends SmartMovingContext
 	@SuppressWarnings("static-method")
 	protected boolean isLava(Block block)
 	{
-		if(block == Block.getBlockFromName("lava") || block == Block.getBlockFromName("flowing_lava"))
+		if(Block.is(block, "lava") || Block.is(block, "flowing_lava"))
 			return true;
 		return block != null && block.getMaterial() == Material.lava;
 	}
 
 	protected float getLiquidBorder(int i, int j, int k)
 	{
-		float finiteLiquidBorder;
-		Block block = sp.worldObj.getBlock(i, j, k);
-		if(block == Block.getBlockFromName("water") || block == Block.getBlockFromName("flowing_water"))
+		// the liquid can also be water held by a waterlogged block or plant
+		Material liquid = sp.worldObj.getLiquid(i, j, k);
+		if(liquid == Material.water)
 			return getNormalWaterBorder(i, j, k);
-		if(SmartMovingOptions.hasFiniteLiquid && (finiteLiquidBorder = getFiniteLiquidWaterBorder(i, j, k, block)) > 0)
-			return finiteLiquidBorder;
-		if(block == Block.getBlockFromName("lava") || block == Block.getBlockFromName("flowing_lava"))
+		if(liquid == Material.lava)
 			return Config._lavaLikeWater.value ? getNormalWaterBorder(i, j, k) : 0F;
-
-		Material material = sp.worldObj.getBlock(i, j, k).getMaterial();
-		if(material == null || material == Material.lava)
-			return Config._lavaLikeWater.value ? 1F : 0F;
-		if(material == Material.water)
-			return getNormalWaterBorder(i, j, k);
-		if(material.isLiquid())
-			return 1F;
-
 		return 0F;
 	}
 
 	protected float getNormalWaterBorder(int i, int j, int k)
 	{
-		int blockMetaData = sp.worldObj.getBlockMetadata(i, j, k);
+		int blockMetaData = sp.worldObj.getLiquidMetadata(i, j, k);
 		if(blockMetaData >= 8)
 			return 1F;
 		if(blockMetaData == 0)
@@ -161,24 +143,6 @@ public abstract class SmartMovingBase extends SmartMovingContext
 			else
 				return 1F;
 		return (8 - blockMetaData) / 8F;
-	}
-
-	protected float getFiniteLiquidWaterBorder(int i, int j, int k, Block block)
-	{
-		int type;
-		if((type = Orientation.getFiniteLiquidWater(block)) > 0)
-		{
-			if(type == 2)
-				return 1F;
-			if(type == 1)
-			{
-				Block aboveBlock = sp.worldObj.getBlock(i, j + 1, k);
-				if(Orientation.getFiniteLiquidWater(aboveBlock) > 0)
-					return 1F;
-				return (sp.worldObj.getBlockMetadata(i, j, k) + 1) / 16F;
-			}
-		}
-		return 0F;
 	}
 
 	public boolean isFacedToLadder(boolean isSmall)
@@ -234,10 +198,10 @@ public abstract class SmartMovingBase extends SmartMovingContext
 				if(vine)
 					return Orientation.isClimbable(sp.worldObj, i, minj, k) ? 1 : 0;
 				else
-					return block != Block.getBlockFromName("vine") && Orientation.isClimbable(sp.worldObj, i, minj, k) ? 1 : 0;
+					return !Block.is(block, "vine") && Orientation.isClimbable(sp.worldObj, i, minj, k) ? 1 : 0;
 			else
 				if(vine)
-					return block == Block.getBlockFromName("vine") && Orientation.isClimbable(sp.worldObj, i, minj, k) ? 1 : 0;
+					return Block.is(block, "vine") && Orientation.isClimbable(sp.worldObj, i, minj, k) ? 1 : 0;
 				else
 					return 0;
 		}
@@ -355,8 +319,8 @@ public abstract class SmartMovingBase extends SmartMovingContext
 				int i = MathHelper.floor_double(sp.posX);
 				int j = MathHelper.floor_double(sp.boundingBox.maxY);
 				int k = MathHelper.floor_double(sp.posZ);
-				if(sp.worldObj.getBlock(i, j, k) == Block.getBlockFromName("cobblestone_wall"))
-					return !((BlockWall)Block.getBlockFromName("cobblestone_wall")).canConnectWallTo(sp.worldObj, i - orientation._i, j, k - orientation._k);
+				if(Block.is(sp.worldObj.getBlock(i, j, k), "cobblestone_wall"))
+					return !sp.worldObj.getBlock(i, j, k).connects(-orientation._i, -orientation._k);
 			}
 		}
 		return false;
@@ -369,7 +333,7 @@ public abstract class SmartMovingBase extends SmartMovingContext
 		sp.boundingBox.minY = yMin;
 		sp.boundingBox.maxY = yMax;
 
-		List<?> result = sp.worldObj.getCollidingBoundingBoxes(sp, horizontalTolerance == 0 ? sp.boundingBox : sp.boundingBox.contract(-horizontalTolerance, 0, -horizontalTolerance));
+		List<?> result = sp.worldObj.getCollidingBoundingBoxes(sp.entity, horizontalTolerance == 0 ? sp.boundingBox : sp.boundingBox.contract(-horizontalTolerance, 0, -horizontalTolerance));
 
 		sp.boundingBox.minY = minY;
 		sp.boundingBox.maxY = maxY;
@@ -461,97 +425,16 @@ public abstract class SmartMovingBase extends SmartMovingContext
 			box.minZ <= sp.boundingBox.maxZ + horizontalTolerance;
 	}
 
-	private boolean isBlockTranslucent(int i, int j, int k)
-	{
-		return sp.worldObj.isBlockNormalCubeDefault(i, j, k, false);
-	}
-
-	public boolean pushOutOfBlocks(double d, double d1, double d2, boolean top)
-	{
-		int i = MathHelper.floor_double(d);
-		int j = MathHelper.floor_double(d1);
-		int k = MathHelper.floor_double(d2);
-		double d3 = d - i;
-		double d4 = d2 - k;
-		if(isBlockTranslucent(i, j, k) || (top && isBlockTranslucent(i, j + 1, k)))
-		{
-			boolean flag = !isBlockTranslucent(i - 1, j, k) && (!top || !isBlockTranslucent(i - 1, j + 1, k));
-			boolean flag1 = !isBlockTranslucent(i + 1, j, k) && (!top || !isBlockTranslucent(i + 1, j + 1, k));
-			boolean flag2 = !isBlockTranslucent(i, j, k - 1) && (!top || !isBlockTranslucent(i, j + 1, k - 1));
-			boolean flag3 = !isBlockTranslucent(i, j, k + 1) && (!top || !isBlockTranslucent(i, j + 1, k + 1));
-			byte byte0 = -1;
-			double d5 = 9999D;
-			if(flag && d3 < d5)
-			{
-				d5 = d3;
-				byte0 = 0;
-			}
-			if(flag1 && 1.0D - d3 < d5)
-			{
-				d5 = 1.0D - d3;
-				byte0 = 1;
-			}
-			if(flag2 && d4 < d5)
-			{
-				d5 = d4;
-				byte0 = 4;
-			}
-			if(flag3 && 1.0D - d4 < d5)
-			{
-				byte0 = 5;
-			}
-			float f = 0.1F;
-			if(byte0 == 0)
-			{
-				sp.motionX = -f;
-			}
-			if(byte0 == 1)
-			{
-				sp.motionX = f;
-			}
-			if(byte0 == 4)
-			{
-				sp.motionZ = -f;
-			}
-			if(byte0 == 5)
-			{
-				sp.motionZ = f;
-			}
-		}
-		return false;
-	}
-
-	public boolean isInsideOfMaterial(Material material)
-	{
-		if(SmartMovingOptions.hasFiniteLiquid && material == Material.water)
-		{
-			double d = sp.posY + sp.getEyeHeight();
-			int i = MathHelper.floor_double(sp.posX);
-			int j = MathHelper.floor_float(MathHelper.floor_double(d));
-			int k = MathHelper.floor_double(sp.posZ);
-			Block l = sp.worldObj.getBlock(i, j, k);
-			float border;
-			if(l != null && (border = getFiniteLiquidWaterBorder(i, j, k, l)) > 0)
-			{
-				float f = (1 - border) - 0.1111111F;
-				float f1 = (j + 1) - f;
-				return d < f1;
-			}
-			return false;
-		}
-		return isp.localIsInsideOfMaterial(material);
-	}
-
 	public int calculateSeparateCollisions(double par1, double par3, double par5)
 	{
-		float ySize = sp.ySize;
+		float ySize = 0F;
 		boolean isInWeb = isp.getIsInWebField();
 		AxisAlignedBB boundingBox = sp.boundingBox.copy();
 		boolean onGround = sp.onGround;
 		World worldObj = sp.worldObj;
-		Entity _this = sp;
-		boolean field_9293_aM = sp.field_70135_K;
-		float stepHeight = sp.stepHeight;
+		net.minecraft.world.entity.player.Player _this = sp.entity;
+		boolean field_9293_aM = true;
+		float stepHeight = sp.getStepHeight();
 
 		ySize *= 0.4F;
 
@@ -799,7 +682,7 @@ public abstract class SmartMovingBase extends SmartMovingContext
 		return sp.isSneaking();
 	}
 
-	public void correctOnUpdate(boolean isSmall, boolean reverseMaterialAcceleration)
+	public void correctOnUpdate(boolean isSmall)
 	{
 		double d = sp.posX - sp.prevPosX;
 		double d1 = sp.posZ - sp.prevPosZ;
@@ -837,9 +720,6 @@ public abstract class SmartMovingBase extends SmartMovingContext
 			for(; sp.renderYawOffset - sp.prevRenderYawOffset < -180F; sp.prevRenderYawOffset -= 360F) { }
 			for(; sp.renderYawOffset - sp.prevRenderYawOffset >= 180F; sp.prevRenderYawOffset += 360F) { }
 		}
-
-		if(reverseMaterialAcceleration)
-			reverseHandleMaterialAcceleration();
 	}
 
 	protected double getGapUnderneight()
@@ -879,55 +759,5 @@ public abstract class SmartMovingBase extends SmartMovingContext
 				return block;
 		}
 		return null;
-	}
-
-	public void reverseHandleMaterialAcceleration()
-	{
-		AxisAlignedBB axisalignedbb = sp.boundingBox.expand(0.0D, -0.40000000596046448D, 0.0D).contract(0.001D, 0.001D, 0.001D);
-		Material material = Material.water;
-		Entity entity = sp;
-
-		int i = MathHelper.floor_double(axisalignedbb.minX);
-		int j = MathHelper.floor_double(axisalignedbb.maxX + 1.0D);
-		int k = MathHelper.floor_double(axisalignedbb.minY);
-		int l = MathHelper.floor_double(axisalignedbb.maxY + 1.0D);
-		int i1 = MathHelper.floor_double(axisalignedbb.minZ);
-		int j1 = MathHelper.floor_double(axisalignedbb.maxZ + 1.0D);
-		if(!entity.worldObj.checkChunksExist(i, k, i1, j, l, j1))
-		{
-			return;
-		}
-
-		Vec3 vec3d = Vec3.createVectorHelper(0.0D, 0.0D, 0.0D);
-		for(int k1 = i; k1 < j; k1++)
-		{
-			for(int l1 = k; l1 < l; l1++)
-			{
-				for(int i2 = i1; i2 < j1; i2++)
-				{
-					Block block = entity.worldObj.getBlock(k1, l1, i2);
-					if(block == null || block.getMaterial() != material)
-					{
-						continue;
-					}
-					double d1 = (l1 + 1) - BlockLiquid.getLiquidHeightPercent(entity.worldObj.getBlockMetadata(k1, l1, i2));
-					if(l >= d1)
-					{
-						block.velocityToAddToEntity(entity.worldObj, k1, l1, i2, entity, vec3d);
-					}
-				}
-
-			}
-
-		}
-
-		if(vec3d.lengthVector() > 0.0D)
-		{
-			vec3d = vec3d.normalize();
-			double d = -0.014D; // instead +0.014D for reversal
-			entity.motionX += vec3d.xCoord * d;
-			entity.motionY += vec3d.yCoord * d;
-			entity.motionZ += vec3d.zCoord * d;
-		}
 	}
 }

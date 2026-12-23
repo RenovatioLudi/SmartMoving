@@ -17,7 +17,7 @@
 
 package net.smart.moving;
 
-import net.minecraft.client.entity.*;
+import gtnhqol.smartmoving.compat.*;
 
 public class SmartMovingOther extends SmartMoving
 {
@@ -60,6 +60,7 @@ public class SmartMovingOther extends SmartMoving
 		boolean isSmall = (state & 1) != 0;
 		heightOffset = isSmall ? -1 : 0;
 		sp.height = 1.8F + heightOffset;
+		((gtnhqol.smartmoving.SmartMovingBody)sp.entity).smartmoving$setSmall(sp.height < 1F);
 		state >>>= 1;
 
 		_doFallingAnimation = (state & 1) != 0;

@@ -1,0 +1,36 @@
+// ==================================================================
+// This file is part of Smart Moving.
+//
+// Smart Moving is free software: you can redistribute it and/or
+// modify it under the terms of the GNU General Public License as
+// published by the Free Software Foundation, either version 3 of the
+// License, or (at your option) any later version.
+//
+// Smart Moving is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Smart Moving. If not, see <http://www.gnu.org/licenses/>.
+// ==================================================================
+
+package net.smart.moving;
+
+
+public interface IPacketReceiver
+{
+	boolean processStatePacket(byte[] packet, IEntityPlayerMP player, int entityId, long state);
+
+	boolean processConfigInfoPacket(byte[] packet, IEntityPlayerMP player, String info);
+
+	boolean processConfigContentPacket(byte[] packet, IEntityPlayerMP player, String[] content, String username);
+
+	boolean processConfigChangePacket(byte[] packet, IEntityPlayerMP player);
+
+	boolean processSpeedChangePacket(byte[] packet, IEntityPlayerMP player, int difference, String username);
+
+	boolean processHungerChangePacket(byte[] packet, IEntityPlayerMP player, float hunger);
+
+	boolean processSoundPacket(byte[] packet, IEntityPlayerMP player, String soundId, float distance, float pitch);
+}

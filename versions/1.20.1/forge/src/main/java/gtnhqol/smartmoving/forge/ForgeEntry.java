@@ -1,40 +1,37 @@
 package gtnhqol.smartmoving.forge;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import gtnhqol.smartmoving.SmartMoving;
-import net.minecraft.client.KeyMapping;
+import gtnhqol.smartmoving.Packets;
+import gtnhqol.smartmoving.Platform;
+import gtnhqol.smartmoving.server.ServerHooks;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModList;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.fml.IExtensionPoint;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.loading.FMLPaths;
 
-/** The Forge 1.20.1 entry point. Client-only: on a dedicated server it does nothing. */
-@Mod(SmartMoving.MODID)
+/**
+ * The Forge 1.20.1 entry point on both sides. The packets are optional: a client or a server without the mod can still
+ * connect.
+ */
+@Mod(Platform.MODID)
 public final class ForgeEntry {
 
     public ForgeEntry() {
-        if (FMLEnvironment.dist != Dist.CLIENT) return;
-        Client.init(FMLJavaModLoadingContext.get().getModEventBus());
+        ModLoadingContext.get().registerExtensionPoint(IExtensionPoint.DisplayTest.class,
+                () -> new IExtensionPoint.DisplayTest(() -> IExtensionPoint.DisplayTest.IGNORESERVERONLY,
+                        (remote, isServer) -> true));
+        Platform.configRoot = FMLPaths.GAMEDIR.get();
+        Platform.livingJump = ForgeHooks::onLivingJump;
+        ForgeNet.register();
+        MinecraftForge.EVENT_BUS.addListener((ServerStartingEvent e) -> ServerHooks.onServerStarting(e.getServer()));
+
+        // the client half is a class of its own so a dedicated server never loads it
+        if (FMLEnvironment.dist == Dist.CLIENT) ForgeClient.init(FMLJavaModLoadingContext.get().getModEventBus());
     }
 
-    /** Kept in its own class so a server never loads the client classes it names. */
-    private static final class Client {
-        static void init(IEventBus modBus) {
-            SmartMoving.hello = new KeyMapping(SmartMoving.KEY_HELLO, KeyConflictContext.IN_GAME,
-                    InputConstants.Type.KEYSYM, InputConstants.KEY_H, SmartMoving.CATEGORY);
-            modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(SmartMoving.hello));
-            modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
-                    SmartMoving.onClientStarted(ModList.get().isLoaded("notenoughitems"))));
-            MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent e) -> {
-                if (e.phase == TickEvent.Phase.END) SmartMoving.onClientTick();
-            });
-        }
-    }
 }

@@ -21,7 +21,6 @@ import java.io.*;
 import java.lang.reflect.*;
 import java.util.*;
 
-import net.smart.utilities.*;
 
 public class Properties extends java.util.Properties
 {
@@ -88,7 +87,15 @@ public class Properties extends java.util.Properties
 		for(int i = 0; i < fields.length; i++)
 		{
 			fields[i].setAccessible(true);
-			Object value = Reflect.GetField(fields[i], this);
+			Object value;
+			try
+			{
+				value = fields[i].get(this);
+			}
+			catch(IllegalAccessException e)
+			{
+				throw new IllegalStateException(e);
+			}
 			addProperties(list, value);
 		}
 		return list;
