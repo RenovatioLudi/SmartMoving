@@ -14,6 +14,10 @@ public interface ChatComponentAccessor {
     @Accessor("allMessages")
     List<GuiMessage> smartmoving$getAllMessages();
 
+    //#if <=1.20.1
+    @Invoker("refreshTrimmedMessage")
+    //#else
     @Invoker("refreshTrimmedMessages")
+    //#endif
     void smartmoving$refresh();
 }

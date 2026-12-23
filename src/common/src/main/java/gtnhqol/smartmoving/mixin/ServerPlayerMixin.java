@@ -34,7 +34,7 @@ public abstract class ServerPlayerMixin implements SmartMovingServerPlayer {
         smartmoving$facade().moving.afterOnUpdate();
     }
 
-    @WrapMethod(method = "checkMovementStatistics")
+    @WrapMethod(method = "checkMovementStatistics(DDD)V")
     private void smartmoving$movementStats(double x, double y, double z, Operation<Void> original) {
         ServerPlayerFacade facade = smartmoving$facade();
         facade.moving.beforeAddMovingHungerBatch();
