@@ -40,7 +40,7 @@ public class SmartMovingServer
 	public boolean isCrawling;
 	public boolean isSmall;
 	public float hunger = -1;
-	/** Whether the client shows its player sneaking; null until it has reported its state. */
+	/** Whether the client shows its player sneaking; null while the mod is not moving the player. */
 	public Boolean reportedSneaking;
 
 	private int disableAddExhaustionDepth;
@@ -69,7 +69,8 @@ public class SmartMovingServer
 		if(!initialized)
 			initialize(false);
 
-		reportedSneaking = ((state >>> 34) & 1) != 0;
+		boolean active = ((state >>> 35) & 1) != 0;
+		reportedSneaking = active ? ((state >>> 34) & 1) != 0 : null;
 
 		boolean isCrawling = ((state >>> 13) & 1) != 0;
 		setCrawling(isCrawling);

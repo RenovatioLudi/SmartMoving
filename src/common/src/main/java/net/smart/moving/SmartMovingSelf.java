@@ -3032,6 +3032,10 @@ public class SmartMovingSelf extends SmartMoving implements ISmartMovingSelf
 		boolean isSmall = sp.height < 1;
 
 		long state = 0;
+		// ours: whether the mod is moving the player at all; if not, the server leaves the pose to the game
+		state |= isActive() ? 1 : 0;
+
+		state <<= 1;
 		// ours: whether the player is shown sneaking, which the source sent as the game's own sneak flag
 		state |= isSneaking() ? 1 : 0;
 
