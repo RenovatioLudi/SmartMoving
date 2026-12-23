@@ -15,6 +15,13 @@
     "ServerPlayerMixin"
   ],
   "client": [
+    "CapeLayerMixin",
+    "HumanoidArmorLayerMixin",
+    "HumanoidModelMixin",
+    "InventoryScreenMixin",
+    "LivingEntityRendererMixin",
+    "NameTagMixin",
+    "PlayerRendererMixin",
     "AbstractClientPlayerMixin",
     "CameraAccessor",
     "ChatComponentAccessor",
