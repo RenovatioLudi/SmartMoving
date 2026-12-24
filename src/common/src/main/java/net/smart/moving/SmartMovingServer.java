@@ -34,6 +34,8 @@ public class SmartMovingServer
 	private boolean resetFallDistance = false;
 	private boolean resetTicksForFloatKick = false;
 	private boolean initialized = false;
+	private boolean configLogged = false;
+	private long lastChange = 0;
 	private boolean withinOnLivingUpdate = false;
 
 	public int crawlingCooldown;
@@ -92,6 +94,11 @@ public class SmartMovingServer
 
 	public void processConfigPacket(String clientConfigurationVersion)
 	{
+		// once: a client cannot fill the log with these
+		if(configLogged)
+			return;
+		configLogged = true;
+
 		boolean warn = true;
 		String type = "unknown";
 		if(clientConfigurationVersion != null)
@@ -113,8 +120,21 @@ public class SmartMovingServer
 			LOG.info(message);
 	}
 
+	// Each change rewrites the options file on the server thread, so one player gets at most twenty a second.
+	private boolean tooSoon()
+	{
+		long now = System.currentTimeMillis();
+		if(now - lastChange < 50)
+			return true;
+		lastChange = now;
+		return false;
+	}
+
 	public void processConfigChangePacket(String localUserName)
 	{
+		if(tooSoon())
+			return;
+
 		if(!Options._globalConfig.value)
 		{
 			toggleSingleConfig();
@@ -142,6 +162,9 @@ public class SmartMovingServer
 
 	public void processSpeedChangePacket(int difference, String localUserName)
 	{
+		if(tooSoon())
+			return;
+
 		if(!Options._globalConfig.value)
 		{
 			changeSingleSpeed(difference);

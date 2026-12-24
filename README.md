@@ -2,7 +2,8 @@
 
 Smart Moving and Smart Render from Minecraft 1.7.10, ported to 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3
 and 26.4 (NeoForge, Fabric). It adds climbing, crawling, sliding, swimming, diving, flying and more jumps, with the
-animations that go with them. Smart Render is built in. Install the mod on the client and the server. On 26.4, NeoForge needs to be 26.4.0.9-beta or later.
+animations that go with them. Smart Render is built in. Install the mod on the client and the server. The Fabric
+versions also need Fabric API. On 26.4, NeoForge needs to be 26.4.0.9-beta or later.
 
 ## Moving
 The default keys are **Grab** on Left Ctrl, **F9** to change the settings set, and **O** and **I** to raise and lower
@@ -23,8 +24,8 @@ Holding the sprint key is Smart Moving's sprint. Tapping forward twice is the ga
 F9 goes through Easy, Medium (the default), Hard and off in survival and adventure, and on or off in creative.
 
 ## Settings
-`smart_moving_options.txt` in the game folder holds the same `move.*` options as the 1.7.10 mod. On a server,
-`smart_moving_server_options.txt` sets who may change them, and the server can set them for everyone.
+`smart_moving_options.txt` in the game folder holds the same `move.*` options as the 1.7.10 mod. On a server, the
+same file in the server folder also sets who may change them, and can set them for everyone.
 
 ## Differences from 1.7.10
 - Scaffolding, powder snow and cave, weeping and twisting vines climb as they do in the game.
@@ -40,5 +41,6 @@ F9 goes through Easy, Medium (the default), Hard and off in survival and adventu
 
 ## Credits and license
 Smart Moving and Smart Render are by Divisor. This port starts from [makamys's 1.7.10 fork](https://github.com/makamys/SmartMoving).
+Ported to newer Minecraft versions by Iambda in 2026.
 
 GPL-3.0-or-later, like the original. See `LICENSE` and `COPYING`.
