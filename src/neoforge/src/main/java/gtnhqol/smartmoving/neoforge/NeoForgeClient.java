@@ -19,7 +19,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//#if <=26.3
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//#else
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+//#endif
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 //#if >=26.1.2
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -47,7 +51,12 @@ public final class NeoForgeClient {
             //#endif
             for (KeyBinding key : keys) e.register(key.mapping);
         });
+        // NeoForge 26.4.0.6 renamed its GUI layers to HUD layers
+        //#if <=26.3
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
+        //#else
+        modBus.addListener((RegisterHudLayersEvent e) -> e.registerAboveAll(
+        //#endif
                 //#if >=26.1.2
                 Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
                 //#else

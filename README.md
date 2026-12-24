@@ -2,7 +2,7 @@
 
 Smart Moving and Smart Render from Minecraft 1.7.10, ported to 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3
 and 26.4 (NeoForge, Fabric). It adds climbing, crawling, sliding, swimming, diving, flying and more jumps, with the
-animations that go with them. Smart Render is built in. Install the mod on the client and the server.
+animations that go with them. Smart Render is built in. Install the mod on the client and the server. On 26.4, NeoForge needs to be 26.4.0.9-beta or later.
 
 ## Moving
 The default keys are **Grab** on Left Ctrl, **F9** to change the settings set, and **O** and **I** to raise and lower
