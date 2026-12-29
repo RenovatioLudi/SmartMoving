@@ -1,5 +1,7 @@
 # Smart Moving
 
+[![CurseForge downloads](https://cf.way2muchnoise.eu/1899378.svg)](https://www.curseforge.com/minecraft/mc-mods/smart-moving-modern)
+
 Smart Moving and Smart Render from Minecraft 1.7.10, ported to 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3
 and 26.4 (NeoForge, Fabric). It adds climbing, crawling, sliding, swimming, diving, flying and more jumps, with the
 animations that go with them. Smart Render is built in. Install the mod on the client and the server. The Fabric
