@@ -11,10 +11,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 //#if <=1.21.1
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //#else
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.resources.Identifier;
 //#endif
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -61,13 +61,14 @@ public final class FabricClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(mc -> ClientHooks.onTick());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> ClientHooks.onTick());
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !ClientHooks.onChat(message.getString()));
-        //#if <=1.21.1
-        HudRenderCallback.EVENT.register((graphics, delta) -> HudBars.render(graphics));
-        //#elif <=26.3
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
+        // the source drew the bars from the sleep fade, under the chat; up to 1.21.1 GuiMixin does that
+        //#if >=26.1.2
+        HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP,
+                Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
+        //#endif
+        //#if 26.1.2 26.2 26.3
                 (graphics, delta) -> HudBars.render(graphics));
-        //#else
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),
+        //#elif >=26.4
                 graphics -> HudBars.render(graphics));
         //#endif
     }

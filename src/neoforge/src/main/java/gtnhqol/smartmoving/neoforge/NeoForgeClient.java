@@ -21,8 +21,10 @@ import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 //#if <=26.3
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 //#else
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 //#endif
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 //#if >=26.1.2
@@ -51,11 +53,12 @@ public final class NeoForgeClient {
             //#endif
             for (KeyBinding key : keys) e.register(key.mapping);
         });
+        // the source drew the bars from the sleep fade: under the chat, not over it.
         // NeoForge 26.4.0.6 renamed its GUI layers to HUD layers
         //#if <=26.3
-        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
+        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerBelow(VanillaGuiLayers.SLEEP_OVERLAY,
         //#else
-        modBus.addListener((RegisterHudLayersEvent e) -> e.registerAboveAll(
+        modBus.addListener((RegisterHudLayersEvent e) -> e.registerBelow(VanillaHudLayers.SLEEP_OVERLAY,
         //#endif
                 //#if >=26.1.2
                 Identifier.fromNamespaceAndPath(Platform.MODID, "bars"),

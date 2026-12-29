@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.common.MinecraftForge;
@@ -36,7 +37,8 @@ final class ForgeClient {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
             for (KeyBinding key : keys) e.register(key.mapping);
         });
-        modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAboveAll("bars",
+        // the source drew the bars from the sleep fade: under the chat, not over it
+        modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerBelow(VanillaGuiOverlay.SLEEP_FADE.id(), "bars",
                 (gui, graphics, partialTick, width, height) -> {
                     if (!Minecraft.getInstance().options.hideGui) HudBars.render(graphics);
                 }));
