@@ -27,12 +27,6 @@ public abstract class LivingEntityMixin {
         }
     }
 
-    /** Smart Moving's diving sinks by itself. */
-    @Inject(method = "goDownInWater", at = @At("HEAD"), cancellable = true)
-    private void smartmoving$noSink(CallbackInfo ci) {
-        if ((Object) this instanceof LocalControl local && local.smartmoving$isActive()) ci.cancel();
-    }
-
     /** No suffocation for the half second after crawling, while the box grows back. */
     @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
     private void smartmoving$inWall(CallbackInfoReturnable<Boolean> cir) {

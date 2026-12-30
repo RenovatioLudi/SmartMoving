@@ -26,6 +26,7 @@
     "ClientPacketListenerMixin",
     "FriendsKeyMixin",
     "KeyMappingAccessor",
+    "KeyboardInputMixin",
     "LocalPlayerMixin"
   ],
   "injectors": {

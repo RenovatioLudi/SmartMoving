@@ -104,6 +104,11 @@ public final class EntityPlayerSP extends EntityPlayer implements IEntityPlayerS
     @Override
     public void localMoveEntity(double d, double d1, double d2) {
         store();
+        //#if >=1.21.1
+        // From 1.21 a step-up may keep the height instead of rising. A climber's first pull off the ground would be
+        // lost that way, under a trapdoor the head is about to meet.
+        if (d1 > 0 && self().isClimbing) player.setOnGround(false);
+        //#endif
         player.move(MoverType.SELF, new Vec3(d, d1, d2));
         load();
         // 1.7.10's move set posY to the eye height above the box; Smart Moving then adds its offset

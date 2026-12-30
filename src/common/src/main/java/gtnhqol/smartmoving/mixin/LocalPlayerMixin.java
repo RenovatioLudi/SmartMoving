@@ -10,12 +10,18 @@ import gtnhqol.smartmoving.LocalControl;
 import gtnhqol.smartmoving.client.SmartMovingPlayer;
 import gtnhqol.smartmoving.compat.EntityPlayerSP;
 import net.minecraft.client.player.LocalPlayer;
+//#if <=1.21.1
+import gtnhqol.smartmoving.client.SprintKey;
+import net.minecraft.client.KeyMapping;
+//#endif
 import net.minecraft.world.phys.Vec3;
 import net.smart.moving.SmartMovingSelf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -101,9 +107,26 @@ public abstract class LocalPlayerMixin implements SmartMovingPlayer, LocalContro
     private void smartmoving$actionState(CallbackInfo ci) {
         SmartMovingSelf moving = smartmoving$load();
         moving.tickEssential();
+        LocalPlayer player = (LocalPlayer) (Object) this;
+        // 1.7.10's scaled-down sneaking input ends the game's sprint, before Smart Moving decides its own
+        if (moving.isActive() && player.isShiftKeyDown() && player.isSprinting()) player.setSprinting(false);
         if (moving.isActive()) moving.updateEntityActionState(false);
         smartmoving$facade.store();
     }
+
+    /** The game's sneak-to-sink, which 1.7.10 did not have: Smart Moving's swimming and diving sink by themselves. */
+    @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;isAffectedByFluids()Z"), require = 0)
+    private boolean smartmoving$noSneakSink(LocalPlayer player, Operation<Boolean> original) {
+        return !smartmoving$isActive() && original.call(player);
+    }
+
+    //#if <=1.21.1
+    @WrapOperation(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"), require = 0)
+    private boolean smartmoving$grabTakesSprint(KeyMapping key, Operation<Boolean> original) {
+        return original.call(key) && !SprintKey.takenByGrab(key);
+    }
+    //#endif
 
     @Inject(method = "isCrouching", at = @At("HEAD"), cancellable = true)
     private void smartmoving$notCrouching(CallbackInfoReturnable<Boolean> cir) {
